@@ -36,9 +36,26 @@ export class ConnectPhoneComponent implements OnInit {
 
   protected readonly connectForm = form(this.model);
   protected readonly isWifi = signal<boolean | null>(null);
+  protected readonly connectingWifi = signal(false);
 
   ngOnInit() {
     this.adbService.isWifiConnected().subscribe((connected) => this.isWifi.set(connected));
+  }
+
+  connectWifi() {
+    this.connectingWifi.set(true);
+    this.adbService.connectWifi().subscribe({
+      next: ({ connected }) => {
+        this.isWifi.set(connected);
+        this.connectingWifi.set(false);
+        this.adbStatusService.refresh();
+      },
+      error: (err) => {
+        this.connectingWifi.set(false);
+        const message = err?.error?.message ?? err?.message ?? JSON.stringify(err);
+        this.notificationService.showError(`Failed to connect WiFi: ${message}`, 'Connect WiFi');
+      },
+    });
   }
 
   pairPhone() {

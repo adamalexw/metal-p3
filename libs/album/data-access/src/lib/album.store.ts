@@ -117,7 +117,7 @@ export const AlbumStore = signalStore(
 
       addNewAlbum: rxMethod<string>(
         pipe(
-          mergeMap((folder) =>
+          concatMap((folder) =>
             service.addNewAlbum(`${basePath}/${folder}`).pipe(
               nonNullable(),
               tap((albumDto) => notificationService.showInfo(albumDto.folder, 'New Album')),

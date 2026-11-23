@@ -101,19 +101,19 @@ describe('TrackService.getTracks', () => {
 
 describe('TrackService.renameTrack', () => {
   let service: TrackService;
-  let renameMock: jest.Mock;
+  let renameWithRetryMock: jest.Mock;
 
   beforeEach(() => {
-    renameMock = jest.fn();
+    renameWithRetryMock = jest.fn().mockResolvedValue(undefined);
     const fileSystem = {
-      rename: renameMock,
+      renameWithRetry: renameWithRetryMock,
       filenameValidator: (name: string) => name,
     } as unknown as FileSystemService;
     service = new TrackService(fileSystem, {} as AdbService);
   });
 
-  it('preserves .mp3 extension when renaming', () => {
-    const result = service.renameTrack({
+  it('preserves .mp3 extension when renaming', async () => {
+    const result = await service.renameTrack({
       id: 1,
       fullPath: '/music/track1.mp3',
       folder: '/music',
@@ -126,11 +126,11 @@ describe('TrackService.renameTrack', () => {
       file: '01 - Aces High.mp3',
       fullPath: '/music/01 - Aces High.mp3',
     });
-    expect(renameMock).toHaveBeenCalledWith('/music/track1.mp3', '/music/01 - Aces High.mp3');
+    expect(renameWithRetryMock).toHaveBeenCalledWith('/music/track1.mp3', '/music/01 - Aces High.mp3');
   });
 
-  it('preserves .flac extension when renaming', () => {
-    const result = service.renameTrack({
+  it('preserves .flac extension when renaming', async () => {
+    const result = await service.renameTrack({
       id: 1,
       fullPath: '/music/track1.flac',
       folder: '/music',
@@ -143,7 +143,7 @@ describe('TrackService.renameTrack', () => {
       file: '01 - Aces High.flac',
       fullPath: '/music/01 - Aces High.flac',
     });
-    expect(renameMock).toHaveBeenCalledWith('/music/track1.flac', '/music/01 - Aces High.flac');
+    expect(renameWithRetryMock).toHaveBeenCalledWith('/music/track1.flac', '/music/01 - Aces High.flac');
   });
 });
 

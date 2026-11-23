@@ -35,7 +35,7 @@ export class TrackController {
   }
 
   @Patch('rename')
-  rename(@Body() track: TrackDto): RenameTrack {
+  rename(@Body() track: TrackDto): Promise<RenameTrack> {
     return this.trackService.renameTrack(track);
   }
 
