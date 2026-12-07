@@ -9,7 +9,7 @@ import chokidar from 'chokidar';
 import * as fs from 'fs';
 
 import * as path from 'path';
-import { Observable, catchError, concatMap, firstValueFrom, from, map, of } from 'rxjs';
+import { Observable, catchError, concatMap, defer, firstValueFrom, from, map, of } from 'rxjs';
 import { AlbumGateway } from './album-gateway.service';
 
 @Injectable()
@@ -166,6 +166,13 @@ export class AlbumService {
   }
 
   private readonly pendingFolders = new Set<string>();
+  private addAlbumQueue: Promise<unknown> = Promise.resolve();
+
+  private enqueueAddAlbum<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.addAlbumQueue.then(task);
+    this.addAlbumQueue = run.catch(() => undefined);
+    return run;
+  }
 
   private addFileWatcher(basePath: string) {
     const watcher = chokidar.watch(basePath, {
@@ -297,6 +304,10 @@ export class AlbumService {
   }
 
   addAlbum(folder: string): Observable<AlbumDto> {
+    return defer(() => from(this.enqueueAddAlbum(() => firstValueFrom(this.runAddAlbum(folder)))));
+  }
+
+  private runAddAlbum(folder: string): Observable<AlbumDto> {
     const dirName = this.fileSystemService.getFilename(folder);
 
     // Step 1: Read ID3 tags and resolve (or create) the band record.
@@ -522,10 +533,10 @@ export class AlbumService {
     // Read tags for all tracks, then rename each file to its canonical name.
     // Individual rename failures are logged and skipped rather than aborting the whole batch.
     return this.trackService.getTracks(files).pipe(
-      map((tracks) => {
+      concatMap(async (tracks) => {
         for (const track of tracks) {
           try {
-            this.trackService.renameTrack(track);
+            await this.trackService.renameTrack(track);
           } catch (error) {
             Logger.error(`Failed to rename track "${track.fullPath}": ${error}`);
           }

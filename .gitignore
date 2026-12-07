@@ -82,3 +82,5 @@ cache/
 
 # Nx migrate output
 /migrations.json
+/tools/ai-migrations
+/tools/printer-keepalive/keepalive.log

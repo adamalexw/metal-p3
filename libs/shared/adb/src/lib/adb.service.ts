@@ -21,6 +21,9 @@ export interface PlaylistManifest {
 }
 
 const MOBILE_PACKAGE = 'com.metalp3.mobile';
+const DEFAULT_WIFI_PROFILE = 'Cadelai';
+const WIFI_CONNECT_TIMEOUT_MS = 15_000;
+const WIFI_POLL_INTERVAL_MS = 500;
 
 const execFileAsync = promisify(execFile);
 
@@ -206,5 +209,35 @@ export class AdbService {
       const isWifi = /wi.?fi|wlan|wlp/i.test(name);
       return isWifi && (addrs ?? []).some((a) => !a.internal && a.family === 'IPv4');
     });
+  }
+
+  async connectWifi(profile?: string): Promise<{ connected: boolean; profile: string }> {
+    const targetProfile = profile?.trim() || process.env['WIFI_PROFILE']?.trim() || DEFAULT_WIFI_PROFILE;
+
+    if (this.isWifiConnected()) {
+      return { connected: true, profile: targetProfile };
+    }
+
+    if (process.platform !== 'win32') {
+      throw new Error('Automatic WiFi connection is only supported on Windows');
+    }
+
+    try {
+      await execFileAsync('netsh', ['wlan', 'connect', `name=${targetProfile}`]);
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error('WiFi connection failed:', detail);
+      throw new Error(`Failed to connect to WiFi '${targetProfile}': ${detail}`);
+    }
+
+    const deadline = Date.now() + WIFI_CONNECT_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      if (this.isWifiConnected()) {
+        return { connected: true, profile: targetProfile };
+      }
+      await new Promise((resolve) => setTimeout(resolve, WIFI_POLL_INTERVAL_MS));
+    }
+
+    throw new Error(`Timed out waiting for WiFi '${targetProfile}' to connect`);
   }
 }

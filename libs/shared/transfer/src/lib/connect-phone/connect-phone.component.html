@@ -1,7 +1,13 @@
 @if (isWifi() === false) {
-  <div class="mb-4 flex items-center gap-1 text-sm text-red-500">
-    <mat-icon>wifi_off</mat-icon>
-    Not connected via WiFi — phone connection may fail.
+  <div class="mb-4 flex items-center justify-between gap-2 text-sm text-red-500">
+    <span class="flex items-center gap-1">
+      <mat-icon>wifi_off</mat-icon>
+      Not connected via WiFi — phone connection may fail.
+    </span>
+    <button type="button" matButton="tonal" [disabled]="connectingWifi()" (click)="connectWifi()">
+      <mat-icon>wifi</mat-icon>
+      {{ connectingWifi() ? 'Connecting…' : 'Connect WiFi' }}
+    </button>
   </div>
 }
 

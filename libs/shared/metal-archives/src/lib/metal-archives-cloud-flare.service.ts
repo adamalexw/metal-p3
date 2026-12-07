@@ -122,8 +122,16 @@ export class MetalArchivesService implements OnModuleDestroy {
     if (this.idleTimer) {
       clearTimeout(this.idleTimer);
     }
-    this.idleTimer = setTimeout(() => void this.closeBrowser(), idleCloseMs);
-    this.idleTimer.unref?.();
+    const timer = setTimeout(() => {
+      void this.enqueue(async () => {
+        if (this.idleTimer !== timer) {
+          return;
+        }
+        await this.closeBrowser();
+      });
+    }, idleCloseMs);
+    timer.unref?.();
+    this.idleTimer = timer;
   }
 
   private async closeBrowser(): Promise<void> {
@@ -151,6 +159,7 @@ export class MetalArchivesService implements OnModuleDestroy {
     return this.enqueue(async () => {
       if (this.idleTimer) {
         clearTimeout(this.idleTimer);
+        this.idleTimer = undefined;
       }
 
       try {

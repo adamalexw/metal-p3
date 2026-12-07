@@ -68,6 +68,7 @@
     },
     "serve": {
       "executor": "@angular/build:dev-server",
+      "continuous": true,
       "options": {
         "proxyConfig": "apps/ui/proxy.conf.json",
         "buildTarget": "ui:build",
@@ -79,7 +80,9 @@
           "buildTarget": "ui:build:production"
         }
       },
-      "continuous": true
+      "readyWhen": {
+        "signal": true
+      }
     },
     "extract-i18n": {
       "executor": "@angular/build:extract-i18n",

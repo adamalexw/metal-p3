@@ -332,16 +332,18 @@ export class TrackService {
     }
   }
 
-  renameTrack(track: TrackDto): RenameTrack {
+  async renameTrack(track: TrackDto): Promise<RenameTrack> {
     if (track.title) {
       const ext = extname(track.fullPath || track.file || '') || '.mp3';
       const file = `${track.trackNumber} - ${this.fileSystemService.filenameValidator(track.title)}${ext}`;
       const fullPath = `${track.folder}/${file}`;
 
-      try {
-        this.fileSystemService.rename(track.fullPath, fullPath);
-      } catch (error) {
-        throw new Error(`Failed to rename track from "${track.fullPath}" to "${fullPath}": ${error}`);
+      if (track.fullPath !== fullPath) {
+        try {
+          await this.fileSystemService.renameWithRetry(track.fullPath, fullPath);
+        } catch (error) {
+          throw new Error(`Failed to rename track from "${track.fullPath}" to "${fullPath}": ${error}`);
+        }
       }
 
       return {

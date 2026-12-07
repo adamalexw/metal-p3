@@ -27,6 +27,11 @@ export class AdbController {
     return { connected: this.adbService.isWifiConnected() };
   }
 
+  @Post('wifi/connect')
+  connectWifi(@Body() body?: { profile?: string }): Promise<{ connected: boolean; profile: string }> {
+    return this.adbService.connectWifi(body?.profile);
+  }
+
   @Get('status')
   async status(): Promise<{ wifi: boolean; device: boolean }> {
     return { wifi: this.adbService.isWifiConnected(), device: await this.adbService.hasDevice() };

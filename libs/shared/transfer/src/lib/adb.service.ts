@@ -27,6 +27,10 @@ export class AdbService {
     return this.http.get<{ connected: boolean }>(`${this.baseUrl}/wifi`).pipe(map(({ connected }) => connected));
   }
 
+  connectWifi(profile?: string): Observable<{ connected: boolean; profile: string }> {
+    return this.http.post<{ connected: boolean; profile: string }>(`${this.baseUrl}/wifi/connect`, profile ? { profile } : {});
+  }
+
   adbStatus(): Observable<AdbStatus> {
     return this.http.get<AdbStatus>(`${this.baseUrl}/status`);
   }
