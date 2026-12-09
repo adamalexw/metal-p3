@@ -6,8 +6,16 @@
     <div class="absolute inset-0 z-[-1] bg-black/60 backdrop-blur-md"></div>
   }
 
-  <nav class="sticky top-0 z-10 lg:block">
+  <nav class="bg-background sticky top-0 z-10 lg:block lg:bg-transparent">
+    @if (cover() ?? album.cover; as bgCover) {
+      <div class="pointer-events-none absolute inset-0 overflow-hidden lg:hidden">
+        <div class="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-50 blur-xl" [style.background-image]="'url(' + bgCover + ')'"></div>
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
+      </div>
+    }
+
     <app-album-toolbar
+      class="relative z-10 block"
       [saving]="albumSaving()"
       [findingUrl]="findingUrl()"
       [renamingFolder]="renamingFolder()"

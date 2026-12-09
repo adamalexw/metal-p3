@@ -12,7 +12,7 @@
 param(
     [int]$EveryNDays = 7,
     [string]$At = '10:00',
-    [string]$PrinterName = 'XP-4200 Series(Network)',
+    [string]$PrinterName = 'EPSON8F7209 (XP-4200 Series)',
     [string]$WifiProfile = 'Cadelai',
     [string]$TaskName = 'Epson Ink Keep-Alive'
 )

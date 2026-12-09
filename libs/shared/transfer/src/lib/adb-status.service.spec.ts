@@ -60,13 +60,13 @@ describe('AdbStatusService', () => {
     it('should treat a failed request as disconnected without stopping the poll', () => {
       expectStatusRequest().flush({ wifi: true, device: true });
 
-      jest.advanceTimersByTime(30_000);
+      jest.advanceTimersByTime(10_000);
       expectStatusRequest().error(new ProgressEvent('network error'));
 
       expect(service.wifiConnected()).toBe(false);
       expect(service.deviceConnected()).toBe(false);
 
-      jest.advanceTimersByTime(30_000);
+      jest.advanceTimersByTime(10_000);
       expectStatusRequest().flush({ wifi: true, device: true });
 
       expect(service.transferEnabled()).toBe(true);
@@ -81,6 +81,25 @@ describe('AdbStatusService', () => {
       expectStatusRequest().flush({ wifi: true, device: true });
 
       expect(service.transferEnabled()).toBe(true);
+    });
+  });
+
+  describe('refreshAfterConnect', () => {
+    it('should retry checking status until the device connects', () => {
+      expectStatusRequest().flush({ wifi: true, device: false });
+
+      service.refreshAfterConnect();
+      jest.advanceTimersByTime(0);
+      expectStatusRequest().flush({ wifi: true, device: false });
+      expect(service.transferEnabled()).toBe(false);
+
+      jest.advanceTimersByTime(1_500);
+      expectStatusRequest().flush({ wifi: true, device: true });
+      expect(service.transferEnabled()).toBe(true);
+
+      // Should stop retrying once connected (no request at 3.5s or 6s before the 10s poll)
+      jest.advanceTimersByTime(5_000);
+      httpMock.expectNone('api/adb/status');
     });
   });
 });

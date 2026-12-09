@@ -1,5 +1,8 @@
-<mat-card class="transition-all duration-300 hover:-translate-y-2 hover:bg-background hover:shadow-2xl" appearance="raised">
-  <mat-card-header class="py-2 **:w-full">
+<mat-card
+  class="h-full transition-[transform,box-shadow,background-color] duration-300 hover:-translate-y-2 hover:bg-background hover:shadow-2xl"
+  appearance="raised"
+>
+  <mat-card-header class="shrink-0 py-2 **:w-full">
     <mat-card-title>
       <div class="flex items-center gap-1">
         <p class="line-clamp-1 grow text-2xl">{{ album().artist }}</p>
@@ -21,10 +24,10 @@
     </mat-card-subtitle>
   </mat-card-header>
 
-  <mat-card-content>
-    <div class="my-2 flex cursor-pointer justify-center overflow-hidden" (click)="openAlbum.emit(album().id)">
+  <mat-card-content class="flex! min-h-0 flex-1 items-center justify-center py-2!">
+    <div class="aspect-square h-full max-w-full cursor-pointer overflow-hidden" (click)="openAlbum.emit(album().id)">
       <app-cover
-        class="z-10 block"
+        class="z-10 block h-full w-full"
         [cover]="cover() ?? album().cover"
         [coverError]="coverError()"
         [loading]="coverLoading()"
@@ -32,7 +35,7 @@
     </div>
   </mat-card-content>
 
-  <mat-card-footer class="flex h-12 w-full items-center px-4">
+  <mat-card-footer class="flex h-12 w-full shrink-0 items-center px-4">
     <p class="grow truncate text-lg">{{ album().year }} - {{ album().genre }}</p>
     <button type="button" (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu" mat-icon-button>
       <mat-icon class="relative -top-[4px]">more_vert</mat-icon>

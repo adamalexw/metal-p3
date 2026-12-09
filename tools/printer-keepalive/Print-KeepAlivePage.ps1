@@ -9,11 +9,11 @@
 
 .EXAMPLE
     .\Print-KeepAlivePage.ps1
-    .\Print-KeepAlivePage.ps1 -PrinterName "XP-4200 Series(Network)" -WifiProfile "Cadelai"
+    .\Print-KeepAlivePage.ps1 -PrinterName "EPSON8F7209 (XP-4200 Series)" -WifiProfile "Cadelai"
 #>
 param(
     # Exact printer name or wildcard pattern matched against installed printers
-    [string]$PrinterName = 'XP-4200 Series(Network)',
+    [string]$PrinterName = 'EPSON8F7209 (XP-4200 Series)',
     # Saved Windows Wi-Fi profile to connect before printing (leave empty to skip)
     [string]$WifiProfile = 'Cadelai',
     # Disconnect Wi-Fi after printing if this script had to connect it

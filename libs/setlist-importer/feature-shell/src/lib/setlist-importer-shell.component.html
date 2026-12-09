@@ -15,9 +15,12 @@
     <app-review-table
       [tracks]="tracks()"
       [matching]="matching()"
+      [refreshingKeys]="refreshingKeys()"
       [creating]="creating()"
       (toggleSelection)="onToggleSelection($event)"
       (setAllSelection)="onSetAllSelection($event)"
+      (refreshTrack)="onRefreshTrack($event)"
+      (refreshMissing)="onRefreshMissing()"
       (createPlaylist)="onCreatePlaylist($event)"
     />
   </section>

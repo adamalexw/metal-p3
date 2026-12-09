@@ -31,7 +31,7 @@ export class PlayerShellComponent {
   protected readonly playlistStore = inject(PlaylistStore);
 
   divClass = computed(() => {
-    const base = 'relative';
+    const base = 'relative isolate';
     return this.playerStore.footerMode()
       ? `${base} max-h-[64px]`
       : `${base} flex flex-col lg:translate-y-0 lg:max-h-[calc(100vh-64px)]`;
@@ -68,7 +68,15 @@ export class PlayerShellComponent {
 
     effect(() => {
       const item = this.playerStore.activePlaylistItem();
-      if (!item?.playing) {
+      if (!item) {
+        if (currentId !== undefined) {
+          currentId = undefined;
+          this.stopAudio();
+        }
+        return;
+      }
+
+      if (!item.playing) {
         return;
       }
 
@@ -85,7 +93,9 @@ export class PlayerShellComponent {
         this.getBlobUrl(item.id, item.fullPath || '')
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((url) => {
-            if (url) this.audioElement.src = url;
+            if (url && this.playerStore.activeTrack() === item.id) {
+              this.audioElement.src = url;
+            }
           });
       }
     });
@@ -267,8 +277,15 @@ export class PlayerShellComponent {
     this.playerStore.updateItems(playlist.map((item, index) => ({ id: item.id, changes: { index } })));
   }
 
+  private stopAudio() {
+    this.audioElement.pause();
+    this.audioElement.removeAttribute('src');
+    this.audioElement.load();
+    this.elapsedTime.set(0);
+  }
+
   onClearPlaylist() {
-    this.audioElement.src = '';
+    this.stopAudio();
     this.playerStore.clear();
     this.playlistStore.clearActive();
   }

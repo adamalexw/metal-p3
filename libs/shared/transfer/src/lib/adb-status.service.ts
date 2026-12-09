@@ -1,17 +1,20 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, merge, of, Subject, switchMap, timer } from 'rxjs';
-import { AdbStatus, AdbService } from './adb.service';
+import { catchError, concat, EMPTY, filter, fromEvent, merge, of, Subject, switchMap, takeUntil, takeWhile, timer } from 'rxjs';
+import { AdbService, AdbStatus } from './adb.service';
 
-const POLL_INTERVAL_MS = 30_000;
+const POLL_INTERVAL_MS = 10_000;
+const CONNECT_RETRY_DELAYS_MS = [0, 1_500, 3_500, 6_000];
 
 const DISCONNECTED: AdbStatus = { wifi: false, device: false };
 
 @Injectable({ providedIn: 'root' })
 export class AdbStatusService {
   private readonly adbService = inject(AdbService);
+  private readonly document = inject(DOCUMENT);
 
   private readonly refresh$ = new Subject<void>();
+  private readonly connectBurst$ = new Subject<void>();
 
   private readonly status = signal<AdbStatus>(DISCONNECTED);
 
@@ -20,7 +23,20 @@ export class AdbStatusService {
   readonly transferEnabled = computed(() => this.status().wifi && this.status().device);
 
   constructor() {
-    merge(timer(0, POLL_INTERVAL_MS), this.refresh$)
+    const windowRef = this.document.defaultView;
+    const visibility$ = fromEvent(this.document, 'visibilitychange').pipe(filter(() => !this.document.hidden));
+    const focus$ = windowRef ? fromEvent(windowRef, 'focus') : EMPTY;
+
+    const burst$ = this.connectBurst$.pipe(
+      switchMap(() =>
+        concat(...CONNECT_RETRY_DELAYS_MS.map((delayMs, i) => timer(i === 0 ? delayMs : delayMs - CONNECT_RETRY_DELAYS_MS[i - 1]))).pipe(
+          takeWhile((_, index) => index === 0 || !this.transferEnabled()),
+          takeUntil(this.refresh$),
+        ),
+      ),
+    );
+
+    merge(timer(0, POLL_INTERVAL_MS), this.refresh$, burst$, visibility$, focus$)
       .pipe(
         switchMap(() => this.adbService.adbStatus().pipe(catchError(() => of(DISCONNECTED)))),
         takeUntilDestroyed(),
@@ -30,5 +46,9 @@ export class AdbStatusService {
 
   refresh() {
     this.refresh$.next();
+  }
+
+  refreshAfterConnect() {
+    this.connectBurst$.next();
   }
 }

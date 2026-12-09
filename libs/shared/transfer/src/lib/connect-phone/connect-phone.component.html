@@ -1,4 +1,9 @@
-@if (isWifi() === false) {
+@if (transferEnabled()) {
+  <div class="mb-4 flex items-center gap-1.5 text-sm text-emerald-400">
+    <mat-icon>check_circle</mat-icon>
+    Phone connected via wireless debugging — ready to transfer.
+  </div>
+} @else if (isWifi() === false) {
   <div class="mb-4 flex items-center justify-between gap-2 text-sm text-red-500">
     <span class="flex items-center gap-1">
       <mat-icon>wifi_off</mat-icon>
@@ -8,6 +13,11 @@
       <mat-icon>wifi</mat-icon>
       {{ connectingWifi() ? 'Connecting…' : 'Connect WiFi' }}
     </button>
+  </div>
+} @else if (isWifi() === true && !deviceConnected()) {
+  <div class="mb-4 flex items-center gap-1.5 text-sm opacity-75">
+    <mat-icon>phonelink_off</mat-icon>
+    No phone connected — enter wireless debugging port &amp; code to pair, or port to connect.
   </div>
 }
 
@@ -30,9 +40,13 @@
 
 <span matSnackBarActions>
   @if (connectForm.code().value()) {
-    <button type="button" class="mr-2 hidden" (click)="pairPhone()" matButton="filled" matSnackBarAction color="primary">Pair</button>
+    <button type="button" class="mr-2" [disabled]="submitting()" (click)="pairPhone()" matButton="filled" matSnackBarAction color="primary">
+      {{ submitting() ? 'Pairing…' : 'Pair' }}
+    </button>
   } @else {
-    <button type="button" class="mr-2" (click)="connectPhone()" matButton="filled" matSnackBarAction color="primary">Connect</button>
+    <button type="button" class="mr-2" [disabled]="submitting()" (click)="connectPhone()" matButton="filled" matSnackBarAction color="primary">
+      {{ submitting() ? 'Connecting…' : 'Connect' }}
+    </button>
   }
   <button type="button" (click)="cancel()" matButton="tonal" matSnackBarAction>Cancel</button>
 </span>

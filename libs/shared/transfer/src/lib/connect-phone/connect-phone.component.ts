@@ -37,8 +37,12 @@ export class ConnectPhoneComponent implements OnInit {
   protected readonly connectForm = form(this.model);
   protected readonly isWifi = signal<boolean | null>(null);
   protected readonly connectingWifi = signal(false);
+  protected readonly submitting = signal(false);
+  protected readonly deviceConnected = this.adbStatusService.deviceConnected;
+  protected readonly transferEnabled = this.adbStatusService.transferEnabled;
 
   ngOnInit() {
+    this.adbStatusService.refresh();
     this.adbService.isWifiConnected().subscribe((connected) => this.isWifi.set(connected));
   }
 
@@ -60,20 +64,33 @@ export class ConnectPhoneComponent implements OnInit {
 
   pairPhone() {
     const { host, port, code } = this.model();
+    this.submitting.set(true);
     this.adbService.pairPhone(host, port ?? 0, code).subscribe({
-      next: () => this.model.update((m) => ({ ...m, code: '' })),
-      error: (err) => this.notificationService.showError(`Failed to pair phone: ${JSON.stringify(err)}`, 'Pair Phone'),
+      next: () => {
+        this.submitting.set(false);
+        this.adbStatusService.refreshAfterConnect();
+        this.snackBarRef.dismissWithAction();
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.notificationService.showError(`Failed to pair phone: ${JSON.stringify(err)}`, 'Pair Phone');
+      },
     });
   }
 
   connectPhone() {
     const { host, port } = this.model();
+    this.submitting.set(true);
     this.adbService.connectPhone(host, port ?? 0).subscribe({
       next: () => {
-        this.adbStatusService.refresh();
+        this.submitting.set(false);
+        this.adbStatusService.refreshAfterConnect();
         this.snackBarRef.dismissWithAction();
       },
-      error: (err) => this.notificationService.showError(`Failed to connect phone: ${JSON.stringify(err)}`, 'Connect Phone'),
+      error: (err) => {
+        this.submitting.set(false);
+        this.notificationService.showError(`Failed to connect phone: ${JSON.stringify(err)}`, 'Connect Phone');
+      },
     });
   }
 

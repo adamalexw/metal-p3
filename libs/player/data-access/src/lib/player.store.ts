@@ -68,10 +68,11 @@ export const PlayerStore = signalStore(
   })),
   withMethods((store, coverService = inject(CoverService), errorService = inject(ErrorService)) => ({
     show() {
-      patchState(store, { visible: true, footerMode: false });
+      patchState(store, { visible: true, footerMode: false, showPlaylist: true });
     },
     close() {
-      patchState(store, { visible: false }, removeAllEntities());
+      this.clear();
+      patchState(store, { visible: false });
     },
     toggleView() {
       patchState(store, { footerMode: !store.footerMode() });

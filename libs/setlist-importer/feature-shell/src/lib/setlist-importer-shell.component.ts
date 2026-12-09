@@ -16,6 +16,7 @@ export class SetlistImporterShellComponent {
   readonly tracks = this.store.tracks;
   readonly scraping = this.store.scraping;
   readonly matching = this.store.matching;
+  readonly refreshingKeys = this.store.refreshingKeys;
   readonly creating = this.store.creating;
   readonly error = this.store.error;
 
@@ -33,6 +34,14 @@ export class SetlistImporterShellComponent {
 
   onSetAllSelection(selected: boolean) {
     this.store.setAllSelection(selected);
+  }
+
+  onRefreshTrack(key: string) {
+    this.store.refreshTrack(key);
+  }
+
+  onRefreshMissing() {
+    this.store.refreshMissing();
   }
 
   onCreatePlaylist(name: string) {

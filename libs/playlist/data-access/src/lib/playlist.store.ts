@@ -170,6 +170,7 @@ export const PlaylistStore = signalStore(
             return playlistService.deletePlaylist(id).pipe(
               tap(() => {
                 patchState(store, { active: undefined }, removeEntity(id));
+                playerStore.close();
               }),
               catchError((error) => {
                 notificationService.showError(errorService.getError(error), 'Delete Playlist');

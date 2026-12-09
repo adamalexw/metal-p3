@@ -10,7 +10,13 @@
     </ng-container>
 
     @if (activePlaylist()) {
-      <input class="w-auto" [(ngModel)]="playlistName" matInput placeholder="playlist name" required />
+      <input
+        class="field-sizing-content w-auto! min-w-20 max-w-60 px-3! py-1! font-['Pirata_One',sans-serif]! text-xl!"
+        [(ngModel)]="playlistName"
+        matInput
+        placeholder="playlist name"
+        required
+      />
       <button type="button" (click)="updatePlaylist.emit(playlistName() || '')" mat-icon-button>
         <mat-icon title="save">save</mat-icon>
       </button>
@@ -19,7 +25,13 @@
       </button>
     } @else {
       @if (saving()) {
-        <input class="w-auto" [(ngModel)]="playlistName" matInput placeholder="playlist name" required />
+        <input
+          class="field-sizing-content w-auto! min-w-20 max-w-60 px-3! py-1! font-['Pirata_One',sans-serif]! text-xl!"
+          [(ngModel)]="playlistName"
+          matInput
+          placeholder="playlist name"
+          required
+        />
       }
       @if ((duration() ?? 0) > 0) {
         <button type="button" [disabled]="saving() && !playlistName()" (click)="onCreate()" mat-icon-button><mat-icon title="create">playlist_add</mat-icon></button>
@@ -40,7 +52,7 @@
       </button>
     }
 
-    <div class="flex w-full flex-row-reverse items-center">
+    <div class="ml-auto flex flex-row-reverse items-center">
       <button type="button" (click)="closePlaylist.emit()" mat-icon-button>
         <mat-icon>close</mat-icon>
       </button>

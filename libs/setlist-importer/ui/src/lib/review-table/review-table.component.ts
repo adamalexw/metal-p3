@@ -20,10 +20,13 @@ export class ReviewTableComponent {
   readonly tracks = input<ResolvedTrack[]>([]);
   readonly matching = input(false);
   readonly creating = input(false);
+  readonly refreshingKeys = input<string[]>([]);
 
   readonly toggleSelection = output<string>();
   readonly setAllSelection = output<boolean>();
   readonly createPlaylist = output<string>();
+  readonly refreshTrack = output<string>();
+  readonly refreshMissing = output<void>();
 
   readonly filter = signal<StatusFilter>('all');
   readonly playlistName = signal('');
@@ -37,8 +40,14 @@ export class ReviewTableComponent {
   readonly matchedCount = computed(() => this.tracks().filter((t) => t.status === 'matched').length);
   readonly missingCount = computed(() => this.tracks().filter((t) => t.status === 'missing').length);
   readonly selectedCount = computed(() => this.tracks().filter((t) => t.selected).length);
+  readonly refreshingKeySet = computed(() => new Set(this.refreshingKeys()));
+  readonly refreshingAny = computed(() => this.refreshingKeys().length > 0);
 
   readonly canCreate = computed(() => this.selectedCount() > 0 && this.playlistName().trim().length > 0 && !this.creating());
+
+  isRefreshing(key: string): boolean {
+    return this.refreshingKeySet().has(key);
+  }
 
   setFilter(filter: StatusFilter) {
     this.filter.set(filter);

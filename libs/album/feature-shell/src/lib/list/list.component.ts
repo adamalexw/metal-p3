@@ -1,6 +1,6 @@
 import { CdkVirtualScrollViewport, ScrollingModule, ViewportRuler } from '@angular/cdk/scrolling';
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DOCUMENT, OnInit, computed, effect, inject, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { AlbumService, AlbumStore } from '@metal-p3/album/data-access';
@@ -16,7 +16,7 @@ import { AdbStatusService, ConnectPhoneService } from '@metal-p3/shared/transfer
 import { toChunks } from '@metal-p3/shared/utils';
 import { TrackService } from '@metal-p3/track/data-access';
 import { Track } from '@metal-p3/track/domain';
-import { Observable, debounceTime, filter, map, take, tap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, filter, map, take, tap } from 'rxjs';
 import { AddAlbumDirective } from './add-album.directive';
 
 @Component({
@@ -25,6 +25,9 @@ import { AddAlbumDirective } from './add-album.directive';
   templateUrl: './list.component.html',
   styleUrls: ['./list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'flex h-full w-full flex-col overflow-hidden',
+  },
 })
 export class ListComponent implements OnInit {
   readonly store = inject(AlbumStore);
@@ -36,11 +39,13 @@ export class ListComponent implements OnInit {
   private readonly playlistStore = inject(PlaylistStore);
   private readonly notificationService = inject(NotificationService);
   private readonly connectPhoneService = inject(ConnectPhoneService);
-  protected readonly transferEnabled = inject(AdbStatusService).transferEnabled;
+  private readonly adbStatusService = inject(AdbStatusService);
+  protected readonly transferEnabled = this.adbStatusService.transferEnabled;
+  protected readonly wifiConnected = this.adbStatusService.wifiConnected;
+  protected readonly deviceConnected = this.adbStatusService.deviceConnected;
   private readonly service = inject(AlbumService);
   private readonly viewportRuler = inject(ViewportRuler);
   private readonly location = inject(Location);
-  private readonly document = inject(DOCUMENT);
   private readonly take = inject(TAKE);
   private readonly basePath = inject(BASE_PATH);
 
@@ -54,6 +59,7 @@ export class ListComponent implements OnInit {
 
   creatingNew = computed(() => this.store.creatingNew?.() ?? false);
   readonly coverMap = this.coverStore.entityMap;
+  readonly playerOpen = this.playerStore.showPlayer;
 
   sideNavOpen = toSignal(
     this.router.events.pipe(
@@ -67,26 +73,32 @@ export class ListComponent implements OnInit {
     this.viewportRuler.change().pipe(
       debounceTime(150),
       map(() => this.viewportRuler.getViewportSize().width),
+      distinctUntilChanged(),
     ),
     { initialValue: this.viewportRuler.getViewportSize().width },
   );
 
-  albumsView = computed(() => {
-    const albums = this.albums();
+  private readonly columns = computed(() => Math.max(1, Math.floor(this.viewportWidth() / 275)));
+
+  albumsView = computed(() => toChunks(this.albums(), this.columns()));
+
+  itemSize = computed(() => {
     const width = this.viewportWidth();
-
-    const chunks = Math.max(1, Math.floor(width / 275));
-
-    return toChunks(albums, chunks);
+    const cols = this.columns();
+    const cardWidth = width >= 1024 ? 268 : Math.floor((width - 32 - (cols - 1) * 16) / cols);
+    const coverSize = Math.max(180, cardWidth - 32);
+    // row py-2 (16) + card header (76) + content py-2 (16) + square cover + footer (48)
+    return coverSize + 156;
   });
+
+  minBufferPx = computed(() => this.itemSize() * 4);
+  maxBufferPx = computed(() => this.itemSize() * 5);
 
   readonly openAlbum = output<number>();
 
   private fetchedPage = 0;
   private readonly scrollIndex = signal<number>(0);
-  private readonly scrollViewport = viewChild.required(CdkVirtualScrollViewport);
-
-  viewportHeight = toSignal(this.viewportRuler.change(300).pipe(map(() => this.viewportRuler.getViewportSize().height)), { initialValue: this.viewportRuler.getViewportSize().height });
+  private readonly scrollViewport = viewChild(CdkVirtualScrollViewport);
 
   constructor() {
     effect(() => {
@@ -108,14 +120,11 @@ export class ListComponent implements OnInit {
     });
 
     effect(() => {
-      const playerOpen = this.playerStore.showPlayer();
-      const height = this.viewportHeight();
-      const loading = this.albumsLoading();
-
-      const listHeight = playerOpen ? height - 128 : height - 64;
-      const finalHeight = loading ? listHeight - 12 : listHeight;
-
-      this.document.documentElement.style.setProperty('--list-height', `${finalHeight}px`);
+      this.playerOpen();
+      const viewport = this.scrollViewport();
+      if (viewport) {
+        queueMicrotask(() => viewport.checkViewportSize());
+      }
     });
   }
 
@@ -127,7 +136,10 @@ export class ListComponent implements OnInit {
   }
 
   private loadVisibleCovers(albums: Album[][]): void {
-    const { start, end } = this.scrollViewport().getRenderedRange();
+    const viewport = this.scrollViewport();
+    if (!viewport) return;
+
+    const { start, end } = viewport.getRenderedRange();
     const rendered = albums.slice(start, end).flat();
     const coverRequests = rendered
       .filter((a) => {
@@ -233,7 +245,8 @@ export class ListComponent implements OnInit {
   scrollIndexChange(page: number, request: SearchRequest, force: boolean) {
     this.scrollIndex.set(page);
 
-    if (!force && this.scrollViewport().getRenderedRange().end !== this.scrollViewport().getDataLength()) {
+    const viewport = this.scrollViewport();
+    if (!force && viewport && viewport.getRenderedRange().end !== viewport.getDataLength()) {
       return;
     }
 

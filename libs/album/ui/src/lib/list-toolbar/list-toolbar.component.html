@@ -30,8 +30,28 @@
   <button type="button" class="hidden! md:block!" [matMenuTriggerFor]="maintenanceMenu" mat-icon-button>
     <mat-icon title="maintenance">engineering</mat-icon>
   </button>
-  <button type="button" (click)="connectPhone.emit()" mat-icon-button>
-    <mat-icon title="connect">adb</mat-icon>
+  <button
+    type="button"
+    class="relative"
+    [matTooltip]="phoneStatusTooltip()"
+    [attr.aria-label]="phoneStatusTooltip()"
+    (click)="connectPhone.emit()"
+    mat-icon-button
+  >
+    <mat-icon
+      [class.text-emerald-400!]="transferEnabled()"
+      [class.text-amber-400!]="deviceConnected() && !wifiConnected()"
+      [class.text-red-400!]="!deviceConnected() && !wifiConnected()"
+      [class.opacity-50]="!deviceConnected() && wifiConnected()"
+      >adb</mat-icon
+    >
+    <span
+      class="pointer-events-none absolute right-2 bottom-2 h-2 w-2 rounded-full ring-2 ring-black/60"
+      [class.bg-emerald-400]="transferEnabled()"
+      [class.bg-amber-400]="deviceConnected() && !wifiConnected()"
+      [class.bg-red-500]="!deviceConnected() && !wifiConnected()"
+      [class.bg-neutral-500]="!deviceConnected() && wifiConnected()"
+    ></span>
   </button>
   <mat-menu #maintenanceMenu="matMenu">
     <button type="button" [routerLink]="['maintenance', 'lyrics']" mat-menu-item>
@@ -58,5 +78,5 @@
 </mat-toolbar>
 
 @if (searching()) {
-  <mat-progress-bar mode="indeterminate" />
+  <mat-progress-bar class="absolute! right-0 bottom-0 left-0 z-10" mode="indeterminate" />
 }

@@ -23,6 +23,12 @@
 
       <div class="ml-auto flex items-center gap-2 text-sm">
         <span>{{ selectedCount() }} selected</span>
+        @if (missingCount() > 0) {
+          <button type="button" [disabled]="matching() || refreshingAny()" (click)="refreshMissing.emit()" mat-button>
+            <mat-icon [class.animate-spin]="refreshingAny()">refresh</mat-icon>
+            Refresh missing
+          </button>
+        }
         <button type="button" (click)="setAllSelection.emit(true)" mat-button>Select all matched</button>
         <button type="button" (click)="setAllSelection.emit(false)" mat-button>Deselect all</button>
       </div>
@@ -50,7 +56,19 @@
               @if (track.status === 'matched') {
                 <mat-icon class="text-green-600" title="found in your library">check_circle</mat-icon>
               } @else {
-                <mat-icon class="text-amber-600" title="not in your library">help</mat-icon>
+                <div class="flex items-center gap-1">
+                  <mat-icon class="text-amber-600" title="not in your library">help</mat-icon>
+                  <button
+                    type="button"
+                    [disabled]="matching() || isRefreshing(track.key)"
+                    (click)="refreshTrack.emit(track.key)"
+                    title="Re-match track"
+                    aria-label="Re-match track"
+                    mat-icon-button
+                  >
+                    <mat-icon [class.animate-spin]="isRefreshing(track.key)">refresh</mat-icon>
+                  </button>
+                </div>
               }
             </td>
             <td>{{ track.artist }}</td>

@@ -63,7 +63,11 @@ export class AdbService {
   async pairDevice(host: string, port: number, code: string): Promise<string> {
     try {
       const { stdout } = await execFileAsync(this.adbPath, ['pair', `${host}:${port}`, code]);
-      return stdout.trim();
+      const output = stdout.trim();
+      if (/^failed\b/i.test(output)) {
+        return Promise.reject(new Error(output));
+      }
+      return output;
     } catch (err: unknown) {
       if (err instanceof Error) {
         console.error('Pairing failed:', err.message);
