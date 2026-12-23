@@ -16,6 +16,7 @@ export interface TrackState {
   error?: string;
   gettingMaTracks: boolean;
   maTracksError?: string;
+  maTracksUrl: string | undefined;
   savingTrackId?: number;
   transferringTrackId?: number;
 }
@@ -27,6 +28,7 @@ export const TrackStore = signalStore(
     error: undefined,
     gettingMaTracks: false,
     maTracksError: undefined,
+    maTracksUrl: undefined,
   }),
   withEntities<Track>(),
   withEntities({ entity: type<MetalArchivesAlbumTrack>(), collection: 'maTracks' }),
@@ -43,7 +45,49 @@ export const TrackStore = signalStore(
       notificationService = inject(NotificationService),
       basePath = inject(BASE_PATH),
       albumStore = inject(AlbumStore)
-    ) => ({
+    ) => {
+      const applyMaTracksToEntities = (maTracks: MetalArchivesAlbumTrack[]) => {
+        const updates: { id: number; changes: Partial<Track> }[] = [];
+
+        store.entities().forEach((track, index) => {
+          const maTrack = maTracks[index];
+          if (maTrack) {
+            updates.push({ id: track.id, changes: { trackNumber: maTrack.trackNumber, title: maTrack.title } });
+          }
+        });
+
+        updates.forEach((update) => patchState(store, updateEntity(update)));
+      };
+
+      const getMetalArchivesTracks = rxMethod<{ url: string; applyToTracks?: boolean }>(
+        pipe(
+          tap(({ url }) =>
+            patchState(
+              store,
+              { gettingMaTracks: true, maTracksError: undefined, maTracksUrl: url },
+              removeAllEntities({ collection: 'maTracks' })
+            )
+          ),
+          switchMap(({ url, applyToTracks }) =>
+            service.getMaTracks(url).pipe(
+              map((maTracks) => {
+                patchState(store, { gettingMaTracks: false }, setAllEntities(maTracks, { collection: 'maTracks' }));
+                if (applyToTracks) {
+                  applyMaTracksToEntities(maTracks);
+                }
+              }),
+              catchError((error) => {
+                const errorMessage = errorService.getError(error);
+                notificationService.showError(errorMessage, 'MA Tracks');
+                patchState(store, { gettingMaTracks: false, maTracksError: errorMessage, maTracksUrl: undefined });
+                return of();
+              })
+            )
+          )
+        )
+      );
+
+      return {
       getTracks: rxMethod<{ id: number; folder: string }>(
         pipe(
           tap(() => patchState(store, { loading: true, error: undefined }, removeAllEntities())),
@@ -101,22 +145,19 @@ export const TrackStore = signalStore(
         )
       ),
 
-      getMetalArchivesTracks: rxMethod<{ url: string }>(
-        pipe(
-          tap(() => patchState(store, { gettingMaTracks: true, maTracksError: undefined }, removeAllEntities({ collection: 'maTracks' }))),
-          mergeMap(({ url }) =>
-            service.getMaTracks(url).pipe(
-              map((maTracks) => {
-                patchState(store, { gettingMaTracks: false }, setAllEntities(maTracks, { collection: 'maTracks' }));
-              }),
-              catchError((error) => {
-                patchState(store, { gettingMaTracks: false, maTracksError: errorService.getError(error) });
-                return of();
-              })
-            )
-          )
-        )
-      ),
+      getMetalArchivesTracks,
+
+      applyMaTracks(url: string) {
+        const maTracks = store.maTracks();
+        if (maTracks.length && store.maTracksUrl() === url) {
+          applyMaTracksToEntities(maTracks);
+          return;
+        }
+
+        if (!store.gettingMaTracks()) {
+          getMetalArchivesTracks({ url, applyToTracks: true });
+        }
+      },
 
       getLyrics: rxMethod<{ trackId: string }>(
         pipe(
@@ -225,7 +266,8 @@ export const TrackStore = signalStore(
       updateTracks: rxMethod<{ updates: { id: number; changes: Partial<Track> }[] }>(
         pipe(tap(({ updates }) => updates.forEach((update) => patchState(store, updateEntity(update)))))
       ),
-    })
+    };
+  }
   ),
   withMethods((store, service = inject(TrackService)) => ({
     getSyncedLyrics: rxMethod<{ localTrackId: number; maTrackId: string; artist: string; track: string; album: string; durationSeconds: number }>(
@@ -303,13 +345,14 @@ export const TrackStore = signalStore(
           if (previousId !== album.id || previousFolder !== album.folder) {
             previousId = album.id;
             previousFolder = album.folder;
+            patchState(store, { maTracksUrl: undefined }, removeAllEntities({ collection: 'maTracks' }));
             store.getTracks({ id: album.id, folder: album.folder });
           }
         } else if (selectedAlbumId === undefined) {
           if (previousId !== undefined) {
             previousId = undefined;
             previousFolder = undefined;
-            patchState(store, removeAllEntities(), setAllEntities<MetalArchivesAlbumTrack, 'maTracks'>([], { collection: 'maTracks' }));
+            patchState(store, { maTracksUrl: undefined }, removeAllEntities(), setAllEntities<MetalArchivesAlbumTrack, 'maTracks'>([], { collection: 'maTracks' }));
           }
         }
       });

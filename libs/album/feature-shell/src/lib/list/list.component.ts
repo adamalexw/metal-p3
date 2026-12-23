@@ -183,6 +183,10 @@ export class ListComponent implements OnInit {
     });
   }
 
+  onSetPlayed(id: number, played: boolean) {
+    this.store.setPlayed({ id, played });
+  }
+
   private getTracks(folder: string): Observable<Track[] | undefined> {
     return this.trackService.getTracks(`${this.basePath}/${folder}`).pipe(take(1));
   }

@@ -26,6 +26,7 @@
     [bandProps]="bandProps()"
     (imageSearchFromMa)="onImageSearchFromMa($event)"
     (coverUrl)="onDownloadCover($event)"
+    (coverFile)="onCoverFile($event)"
     (save)="onSave($event.album, $event.tracks, $event.previousBandId)"
     (saveTrack)="onSaveTrack($event.album, $event.track)"
     (findUrl)="onFindUrl($event.artist, $event.album)"

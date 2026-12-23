@@ -32,6 +32,19 @@ export class PlaylistComponent {
     return item.id;
   }
 
+  onTrackClick(item: PlaylistItem): void {
+    if (item.playing) {
+      return;
+    }
+
+    if (this.currentItem()?.id === item.id) {
+      this.resumeItem.emit();
+      return;
+    }
+
+    this.playItem.emit(item.id);
+  }
+
   drop(event: CdkDragDrop<string[]>) {
     const playlist = this.playlist();
 

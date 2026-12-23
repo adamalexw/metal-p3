@@ -1,20 +1,117 @@
-@if (coverError()) {
-  <div class="relative h-full w-full overflow-hidden" [style.width.px]="width()" [style.height.px]="height()" [enableDnd]="enableDnd()" (coverUrl)="coverUrl.emit($event)" appCoverDnd>
-    <img alt="blank cover" class="h-full w-full object-cover" [src]="blankCover" decoding="async" />
+<div
+  class="group relative h-full w-full overflow-hidden"
+  [style.width.px]="width()"
+  [style.height.px]="height()"
+  [enableDnd]="enableDnd()"
+  (coverUrl)="coverUrl.emit($event)"
+  (coverFile)="coverFile.emit($event)"
+  (contextmenu)="onContextMenu($event)"
+  (touchstart)="onTouchStart($event)"
+  (touchend)="clearLongPress()"
+  (touchmove)="clearLongPress()"
+  (touchcancel)="clearLongPress()"
+  appCoverDnd
+>
+  @if (coverError()) {
+    <img
+      alt="blank cover"
+      class="h-full w-full object-cover"
+      [class.select-none]="enableDnd()"
+      [style.-webkit-touch-callout]="enableDnd() ? 'none' : null"
+      [src]="blankCover"
+      decoding="async"
+    />
     <div class="absolute top-12 w-full rounded-md bg-red-700 text-center text-white">COVER ERROR</div>
-  </div>
-} @else if (cover(); as coverStr) {
-  <div class="relative h-full w-full overflow-hidden" [style.width.px]="width()" [style.height.px]="height()" [enableDnd]="enableDnd()" (coverUrl)="coverUrl.emit($event)" appCoverDnd>
-    <img alt="album cover" class="h-full w-full object-cover" [src]="coverStr | safe: 'resourceUrl'" decoding="async" />
+  } @else if (cover(); as coverStr) {
+    <img
+      alt="album cover"
+      class="h-full w-full object-cover"
+      [class.select-none]="enableDnd()"
+      [style.-webkit-touch-callout]="enableDnd() ? 'none' : null"
+      [src]="coverStr | safe: 'resourceUrl'"
+      decoding="async"
+    />
     @if (loading()) {
       <div class="absolute inset-0 flex h-full w-full animate-pulse bg-slate-500/40"></div>
     }
-  </div>
-} @else {
-  <div class="relative h-full w-full overflow-hidden" [style.width.px]="width()" [style.height.px]="height()" [enableDnd]="enableDnd()" (coverUrl)="coverUrl.emit($event)" appCoverDnd>
-    <img alt="blank cover" class="h-full w-full object-cover" [src]="blankCover" decoding="async" />
+  } @else {
+    <img
+      alt="blank cover"
+      class="h-full w-full object-cover"
+      [class.select-none]="enableDnd()"
+      [style.-webkit-touch-callout]="enableDnd() ? 'none' : null"
+      [src]="blankCover"
+      decoding="async"
+    />
     @if (loading()) {
       <div class="absolute inset-0 flex h-full w-full animate-pulse bg-slate-500/40"></div>
     }
-  </div>
-}
+  }
+
+  @if (enableDnd()) {
+    <!-- Hidden anchor positioned at pointer/touch coordinates for the context menu -->
+    <div
+      #contextMenuTrigger="matMenuTrigger"
+      class="pointer-events-none fixed h-0 w-0"
+      [style.left.px]="menuPosition().x"
+      [style.top.px]="menuPosition().y"
+      [matMenuTriggerFor]="coverMenu"
+    ></div>
+
+    <!-- Corner action button for easy access on mobile (and hover on desktop) -->
+    <button
+      type="button"
+      class="absolute! right-2 bottom-2 z-10 flex! items-center! justify-center! bg-black/60! p-0! text-white! opacity-90 transition-opacity hover:bg-black/80! lg:opacity-0 lg:group-hover:opacity-100"
+      aria-label="Cover actions"
+      [matMenuTriggerFor]="coverMenu"
+      (click)="$event.stopPropagation()"
+      mat-icon-button
+    >
+      <mat-icon class="leading-none!">more_vert</mat-icon>
+    </button>
+
+    <mat-menu #coverMenu="matMenu">
+      <button type="button" (click)="onPasteMenuClick()" mat-menu-item>
+        <mat-icon>content_paste</mat-icon>
+        <span>Paste image</span>
+      </button>
+      @if (canCopyCover()) {
+        <button type="button" (click)="onCopyMenuClick()" mat-menu-item>
+          <mat-icon>content_copy</mat-icon>
+          <span>Copy image</span>
+        </button>
+      }
+      <button type="button" (click)="onChooseImageClick()" mat-menu-item>
+        <mat-icon>add_photo_alternate</mat-icon>
+        <span>Choose image</span>
+      </button>
+    </mat-menu>
+
+    <input #fileInput type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
+
+    @if (pasteOverlayOpen()) {
+      <div class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/80 p-4 text-center text-white backdrop-blur-xs">
+        <button
+          type="button"
+          class="absolute! top-2 right-2 flex! items-center! justify-center! p-0! text-white!"
+          aria-label="Close paste box"
+          (click)="closePasteOverlay()"
+          mat-icon-button
+        >
+          <mat-icon class="leading-none!">close</mat-icon>
+        </button>
+        <mat-icon class="text-4xl! h-10! w-10!">content_paste</mat-icon>
+        <p class="text-sm font-medium">Tap below and select Paste (or press Ctrl+V)</p>
+        <div
+          #pasteInput
+          contenteditable="true"
+          role="textbox"
+          aria-label="Paste image or image URL"
+          class="w-full max-w-xs rounded-md border-2 border-dashed border-white/60 bg-white/10 px-3 py-4 text-sm text-white outline-none focus:border-white"
+          (paste)="onPasteBoxPaste($event)"
+          (keydown.enter)="onPasteBoxEnter($event)"
+        ></div>
+      </div>
+    }
+  }
+</div>

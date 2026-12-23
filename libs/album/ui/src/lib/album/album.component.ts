@@ -101,6 +101,7 @@ export class AlbumComponent {
   }>();
 
   readonly coverUrl = output<string>();
+  readonly coverFile = output<Blob>();
 
   readonly imageSearchFromMa = output<string>();
 
@@ -349,8 +350,9 @@ export class AlbumComponent {
   }
 
   onMaTracks() {
-    if (this.albumUrl) {
-      this.getMaTracks.emit(this.albumUrl());
+    const url = this.albumUrl();
+    if (url) {
+      this.getMaTracks.emit(url);
     }
   }
 

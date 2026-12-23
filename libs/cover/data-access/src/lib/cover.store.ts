@@ -38,15 +38,24 @@ export const CoverStore = signalStore(
     };
 
     const _setCover = (id: string | number, cover: string) => {
-      const previous = store.entityMap()[id]?.cover;
+      const existing = store.entityMap()[id];
+      const previous = existing?.cover;
       if (typeof previous === 'string' && previous.startsWith('blob:') && previous !== cover) {
         URL.revokeObjectURL(previous);
       }
-      patchState(store, updateEntity({ id, changes: { cover, loading: false, error: undefined } }));
+      if (existing) {
+        patchState(store, updateEntity({ id, changes: { cover, loading: false, error: undefined } }));
+      } else {
+        patchState(store, addEntity(createInitialCoverState(id, { cover, loading: false, error: undefined })));
+      }
     };
 
     return {
       _clearAll,
+      setCoverFromBlob(id: number, blob: Blob) {
+        const objectUrl = URL.createObjectURL(blob);
+        _setCover(id, objectUrl);
+      },
       getCover: rxMethod<{ id: number; folder: string }>(
         pipe(
           tap(({ id }) => {

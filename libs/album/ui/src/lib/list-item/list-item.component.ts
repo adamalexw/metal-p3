@@ -33,6 +33,7 @@ export class ListItemComponent {
   readonly transferAlbum = output<void>();
   readonly playAlbum = output<void>();
   readonly addToPlaylist = output<void>();
+  readonly setPlayed = output<boolean>();
 
   onDelete(result: boolean) {
     if (result) {

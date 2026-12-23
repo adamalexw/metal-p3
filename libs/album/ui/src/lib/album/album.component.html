@@ -47,6 +47,7 @@
         [coverError]="coverError() ?? undefined"
         [enableDnd]="true"
         (coverUrl)="coverUrl.emit($event)"
+        (coverFile)="coverFile.emit($event)"
       />
 
       <app-album-form class="mt-1 mb-0 block w-full lg:mx-2" [field]="form.details" (findBandProps)="getBandProps($event)" (identifyBand)="onIdentifyBand()" (lyricsPriority)="lyricsPriority.emit()" />
@@ -54,9 +55,10 @@
 
     <section>
       <app-tracks-toolbar
+        [gettingMaTracks]="gettingMaTracks()"
         [trackRenaming]="trackRenaming() || false"
         [lyricsLoading]="lyricsLoading() || false"
-        [enableMaActions]="!!albumUrl"
+        [enableMaActions]="!!albumUrl()"
         [albumDuration]="albumDuration() || 0"
         (renameTracks)="onRenameTracks()"
         (trackNumbers)="onTrackNumbers()"

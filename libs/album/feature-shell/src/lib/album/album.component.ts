@@ -3,7 +3,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AlbumService, AlbumStore } from '@metal-p3/album/data-access';
 import { Album } from '@metal-p3/album/domain';
 import { AlbumComponent } from '@metal-p3/album/ui';
-import { MetalArchivesAlbumTrack, TrackBase } from '@metal-p3/api-interfaces';
+import { TrackBase } from '@metal-p3/api-interfaces';
 import { BandStore } from '@metal-p3/band/data-access';
 import { CoverService, CoverStore } from '@metal-p3/cover/data-access';
 import { MaintenanceStore } from '@metal-p3/maintenance/data-access';
@@ -121,6 +121,10 @@ export class AlbumShellComponent {
     this.coverStore.downloadCover({ id: this.id(), url });
   }
 
+  onCoverFile(blob: Blob) {
+    this.coverStore.setCoverFromBlob(this.id(), blob);
+  }
+
   onImageSearchFromMa(url: string) {
     const album = this.albumStore.selectedAlbum();
     const fallback = () => {
@@ -158,23 +162,7 @@ export class AlbumShellComponent {
   }
 
   onMaTracks(url: string) {
-    const maTracks = this.getMaTracks(url);
-    const tracks = this.trackStore.tracks();
-
-    if (maTracks && tracks) {
-      const updates: { id: number; changes: Partial<Track> }[] = [];
-
-      for (let index = 0; index < tracks.length; index++) {
-        const track = tracks[index];
-        const maTrack = maTracks[index];
-
-        if (maTrack) {
-          updates.push({ id: track.id, changes: { trackNumber: maTrack.trackNumber, title: maTrack.title } });
-        }
-      }
-
-      this.trackStore.updateTracks({ updates });
-    }
+    this.trackStore.applyMaTracks(url);
   }
 
   onTrackNumbers() {
@@ -252,13 +240,6 @@ export class AlbumShellComponent {
   onDeleteAlbum() {
     this.albumStore.deleteAlbum(this.id());
     this.router.navigate(['/']);
-  }
-
-  private getMaTracks(url: string): MetalArchivesAlbumTrack[] | undefined {
-    if (!this.trackStore.maTracks().length && !this.trackStore.gettingMaTracks()) {
-      this.trackStore.getMetalArchivesTracks({ url });
-    }
-    return this.trackStore.maTracks();
   }
 
   private dispatchTracks(album: Album, tracks: TrackBase[]) {
