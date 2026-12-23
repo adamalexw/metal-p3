@@ -6,7 +6,7 @@ import { AdbService, AdbStatus } from './adb.service';
 const POLL_INTERVAL_MS = 10_000;
 const CONNECT_RETRY_DELAYS_MS = [0, 1_500, 3_500, 6_000];
 
-const DISCONNECTED: AdbStatus = { wifi: false, device: false };
+const DISCONNECTED: AdbStatus = { wifi: false, device: false, clientIp: null, tailscale: false, queueCount: 0 };
 
 @Injectable({ providedIn: 'root' })
 export class AdbStatusService {
@@ -20,7 +20,10 @@ export class AdbStatusService {
 
   readonly wifiConnected = computed(() => this.status().wifi);
   readonly deviceConnected = computed(() => this.status().device);
-  readonly transferEnabled = computed(() => this.status().wifi && this.status().device);
+  readonly transferEnabled = computed(() => this.status().device || Boolean(this.status().tailscale));
+  readonly clientIp = computed(() => this.status().clientIp ?? null);
+  readonly isTailscale = computed(() => this.status().tailscale ?? false);
+  readonly queueCount = computed(() => this.status().queueCount ?? 0);
 
   constructor() {
     const windowRef = this.document.defaultView;

@@ -95,6 +95,11 @@ export class AlbumComponent {
     previousBandId?: number;
   }>();
 
+  readonly saveTrack = output<{
+    album: Album;
+    track: TrackBase;
+  }>();
+
   readonly coverUrl = output<string>();
 
   readonly imageSearchFromMa = output<string>();
@@ -285,6 +290,28 @@ export class AlbumComponent {
       },
       tracks: this.getTracks(),
       previousBandId,
+    });
+  }
+
+  onSaveTrackLyrics(track: TrackBase): void {
+    const currentAlbum = this.album();
+    if (!currentAlbum) {
+      return;
+    }
+
+    const { folder, fullPath } = currentAlbum;
+    const album = this.model().details;
+
+    this.saveTrack.emit({
+      album: {
+        ...album,
+        id: this.albumId(),
+        folder,
+        fullPath,
+        bandId: currentAlbum.bandId ?? 0,
+        cover: '',
+      },
+      track,
     });
   }
 

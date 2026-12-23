@@ -3,12 +3,15 @@ package expo.modules.metalp3media
 import android.Manifest
 import android.app.Activity
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -18,6 +21,9 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MetalP3MediaModule : Module() {
 
@@ -109,6 +115,18 @@ class MetalP3MediaModule : Module() {
 
     AsyncFunction("deleteAlbumFolderAsync") { audioUris: List<String>, promise: Promise ->
       deleteAlbumFolder(audioUris, promise)
+    }
+
+    AsyncFunction("downloadToMusicAsync") { url: String, folder: String, filename: String ->
+      downloadToMusic(url, folder, filename)
+    }
+
+    AsyncFunction("saveLrcSidecarAsync") { url: String, folder: String, filename: String ->
+      saveLrcSidecar(url, folder, filename)
+    }
+
+    AsyncFunction("savePlaylistManifestAsync") { slug: String, json: String ->
+      savePlaylistManifest(slug, json)
     }
 
     OnActivityResult { _, payload ->
@@ -763,18 +781,41 @@ class MetalP3MediaModule : Module() {
     val audioUri = try { Uri.parse(uriString) } catch (_: Throwable) { return null }
     val (relativePath, displayName) = lookupAudioMetadata(audioUri) ?: return null
     val stem = displayName.substringBeforeLast('.', displayName)
-    val lrcUri = findSidecarUri(relativePath, "$stem.lrc") ?: return null
+    val lrcUri = findSidecarUri(relativePath, "$stem.lrc")
 
-    val text = try {
-      ctx.contentResolver.openInputStream(lrcUri)?.use { input ->
-        input.readBytes().toString(Charsets.UTF_8)
+    val text = if (lrcUri != null) {
+      try {
+        ctx.contentResolver.openInputStream(lrcUri)?.use { input ->
+          input.readBytes().toString(Charsets.UTF_8)
+        }
+      } catch (_: Throwable) {
+        null
       }
-    } catch (_: Throwable) {
-      null
+    } else {
+      readAppLyricsSidecar(relativePath, "$stem.lrc")
     } ?: return null
 
     val lines = parseLrc(text)
     return if (lines.isEmpty()) null else mapOf("lines" to lines)
+  }
+
+  private fun readAppLyricsSidecar(relativePath: String, lrcDisplayName: String): String? {
+    val lyricsRoot = ctx.getExternalFilesDir("lyrics") ?: return null
+    val subFolder = relativePath
+      .replace('\\', '/')
+      .removePrefix("Music/")
+      .trim('/')
+    val candidate = if (subFolder.isEmpty()) {
+      File(lyricsRoot, lrcDisplayName)
+    } else {
+      File(File(lyricsRoot, subFolder), lrcDisplayName)
+    }
+    if (!candidate.isFile) return null
+    return try {
+      candidate.readText(Charsets.UTF_8)
+    } catch (_: Throwable) {
+      null
+    }
   }
 
   private fun lookupAudioMetadata(audioUri: Uri): Pair<String, String>? {
@@ -1053,5 +1094,151 @@ class MetalP3MediaModule : Module() {
       }
     }
     return null
+  }
+
+  // ---- HTTP sync downloads into Music/ & app-scoped dirs ------------------
+
+  private fun sanitizePathSegment(raw: String): String {
+    return raw
+      .replace('\\', '/')
+      .split('/')
+      .map { it.trim() }
+      .filter { it.isNotEmpty() && it != "." && it != ".." }
+      .joinToString("/")
+  }
+
+  private fun sanitizeFilename(raw: String): String {
+    return raw.substringAfterLast('/').substringAfterLast('\\').trim()
+  }
+
+  private fun guessAudioMimeType(filename: String): String {
+    return when (filename.substringAfterLast('.', "").lowercase()) {
+      "mp3" -> "audio/mpeg"
+      "flac" -> "audio/flac"
+      "m4a", "mp4" -> "audio/mp4"
+      "ogg", "oga" -> "audio/ogg"
+      "opus" -> "audio/opus"
+      "wav" -> "audio/wav"
+      "aac" -> "audio/aac"
+      else -> "audio/mpeg"
+    }
+  }
+
+  private fun openHttpConnection(urlString: String): HttpURLConnection {
+    val conn = URL(urlString).openConnection() as HttpURLConnection
+    conn.requestMethod = "GET"
+    conn.connectTimeout = 15_000
+    conn.readTimeout = 60_000
+    conn.instanceFollowRedirects = true
+    val status = conn.responseCode
+    if (status !in 200..299) {
+      conn.disconnect()
+      throw CodedException("E_DOWNLOAD_HTTP", "HTTP $status downloading $urlString", null)
+    }
+    return conn
+  }
+
+  private fun downloadToMusic(urlString: String, rawFolder: String, rawFilename: String): String {
+    val folder = sanitizePathSegment(rawFolder)
+    val filename = sanitizeFilename(rawFilename)
+    if (filename.isEmpty()) {
+      throw CodedException("E_DOWNLOAD_INVALID", "Filename is required", null)
+    }
+
+    val conn = openHttpConnection(urlString)
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val relativePath = if (folder.isEmpty()) "Music/" else "Music/$folder/"
+        val resolver = ctx.contentResolver
+        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+
+        // Best-effort replace if an earlier copy owned by this app exists at the same path.
+        runCatching {
+          resolver.delete(
+            collection,
+            "(${MediaStore.MediaColumns.RELATIVE_PATH} = ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} = ?) AND ${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+            arrayOf(relativePath, relativePath.trimEnd('/'), filename),
+          )
+        }
+
+        val values = ContentValues().apply {
+          put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+          put(MediaStore.MediaColumns.MIME_TYPE, guessAudioMimeType(filename))
+          put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+          put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+
+        val uri = resolver.insert(collection, values)
+          ?: throw CodedException("E_DOWNLOAD_INSERT", "Failed to create MediaStore entry for $filename", null)
+
+        try {
+          resolver.openOutputStream(uri)?.use { out ->
+            conn.inputStream.use { input ->
+              input.copyTo(out, 32 * 1024)
+            }
+          } ?: throw CodedException("E_DOWNLOAD_STREAM", "Failed to open MediaStore output stream for $filename", null)
+
+          val publish = ContentValues().apply {
+            put(MediaStore.MediaColumns.IS_PENDING, 0)
+          }
+          resolver.update(uri, publish, null, null)
+          return uri.toString()
+        } catch (t: Throwable) {
+          runCatching { resolver.delete(uri, null, null) }
+          throw t
+        }
+      }
+
+      @Suppress("DEPRECATION")
+      val musicRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+      val targetDir = if (folder.isEmpty()) musicRoot else File(musicRoot, folder)
+      targetDir.mkdirs()
+      val targetFile = File(targetDir, filename)
+      targetFile.outputStream().use { out ->
+        conn.inputStream.use { input ->
+          input.copyTo(out, 32 * 1024)
+        }
+      }
+      MediaScannerConnection.scanFile(ctx, arrayOf(targetFile.absolutePath), null, null)
+      return Uri.fromFile(targetFile).toString()
+    } finally {
+      conn.disconnect()
+    }
+  }
+
+  private fun saveLrcSidecar(urlString: String, rawFolder: String, rawFilename: String): Boolean {
+    val lyricsRoot = ctx.getExternalFilesDir("lyrics")
+      ?: throw CodedException("E_LRC_DIR", "External lyrics directory unavailable", null)
+    val folder = sanitizePathSegment(rawFolder)
+    val filename = sanitizeFilename(rawFilename)
+    if (filename.isEmpty()) return false
+
+    val targetDir = if (folder.isEmpty()) lyricsRoot else File(lyricsRoot, folder)
+    targetDir.mkdirs()
+    val targetFile = File(targetDir, filename)
+
+    val conn = openHttpConnection(urlString)
+    try {
+      targetFile.outputStream().use { out ->
+        conn.inputStream.use { input ->
+          input.copyTo(out, 8 * 1024)
+        }
+      }
+      return true
+    } finally {
+      conn.disconnect()
+    }
+  }
+
+  private fun savePlaylistManifest(rawSlug: String, json: String): Boolean {
+    val dir = ctx.getExternalFilesDir("playlists")
+      ?: throw CodedException("E_PLAYLIST_DIR", "External playlists directory unavailable", null)
+    val slug = sanitizeFilename(rawSlug)
+    if (slug.isEmpty()) {
+      throw CodedException("E_PLAYLIST_SLUG", "Playlist slug is required", null)
+    }
+    dir.mkdirs()
+    File(dir, "$slug.json").writeText(json, Charsets.UTF_8)
+    return true
   }
 }

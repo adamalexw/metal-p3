@@ -27,6 +27,9 @@ interface NativeModule {
   deleteTracksAsync(uris: string[]): Promise<DeleteTracksResult>;
   deleteAlbumFolderAsync(audioUris: string[]): Promise<DeleteTracksResult>;
   checkTrackExistsAsync(uri: string): Promise<boolean>;
+  downloadToMusicAsync(url: string, folder: string, filename: string): Promise<string>;
+  saveLrcSidecarAsync(url: string, folder: string, filename: string): Promise<boolean>;
+  savePlaylistManifestAsync(slug: string, json: string): Promise<boolean>;
   addListener(eventName: 'mediaChanged', listener: () => void): EventSubscription;
 }
 
@@ -61,6 +64,12 @@ export const MetalP3Media = {
   deleteTracksAsync: (uris: string[]) => native.deleteTracksAsync(uris),
   deleteAlbumFolderAsync: (audioUris: string[]) => native.deleteAlbumFolderAsync(audioUris),
   checkTrackExistsAsync: (uri: string) => native.checkTrackExistsAsync(uri),
+  downloadToMusicAsync: (url: string, folder: string, filename: string) =>
+    native.downloadToMusicAsync(url, folder, filename),
+  saveLrcSidecarAsync: (url: string, folder: string, filename: string) =>
+    native.saveLrcSidecarAsync(url, folder, filename),
+  savePlaylistManifestAsync: (slug: string, json: string) =>
+    native.savePlaylistManifestAsync(slug, json),
   addMediaChangedListener: (listener: () => void) =>
     native.addListener('mediaChanged', listener),
 };

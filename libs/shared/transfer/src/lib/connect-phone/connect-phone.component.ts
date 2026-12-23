@@ -1,5 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,6 +9,8 @@ import { MatSnackBarRef } from '@angular/material/snack-bar';
 import { NotificationService } from '@metal-p3/shared/feedback';
 import { AdbStatusService } from '../adb-status.service';
 import { AdbService } from '../adb.service';
+
+const DEFAULT_ADB_HOST = '192.168.86.20';
 
 type ConnectPhoneModel = {
   host: string;
@@ -29,17 +31,29 @@ export class ConnectPhoneComponent implements OnInit {
   snackBarRef = inject(MatSnackBarRef);
 
   protected readonly model = signal<ConnectPhoneModel>({
-    host: '192.168.86.20',
+    host: this.adbStatusService.clientIp() ?? DEFAULT_ADB_HOST,
     port: null,
     code: '',
   });
 
   protected readonly connectForm = form(this.model);
   protected readonly isWifi = signal<boolean | null>(null);
+  protected readonly isTailscale = this.adbStatusService.isTailscale;
   protected readonly connectingWifi = signal(false);
   protected readonly submitting = signal(false);
   protected readonly deviceConnected = this.adbStatusService.deviceConnected;
   protected readonly transferEnabled = this.adbStatusService.transferEnabled;
+  protected readonly queueCount = this.adbStatusService.queueCount;
+  protected readonly clearingQueue = signal(false);
+
+  constructor() {
+    effect(() => {
+      const detectedIp = this.adbStatusService.clientIp();
+      if (detectedIp && !this.connectForm.host().dirty()) {
+        this.model.update((m) => (m.host === detectedIp ? m : { ...m, host: detectedIp }));
+      }
+    });
+  }
 
   ngOnInit() {
     this.adbStatusService.refresh();
@@ -90,6 +104,21 @@ export class ConnectPhoneComponent implements OnInit {
       error: (err) => {
         this.submitting.set(false);
         this.notificationService.showError(`Failed to connect phone: ${JSON.stringify(err)}`, 'Connect Phone');
+      },
+    });
+  }
+
+  clearQueue() {
+    this.clearingQueue.set(true);
+    this.adbService.clearTransferQueue().subscribe({
+      next: () => {
+        this.clearingQueue.set(false);
+        this.adbStatusService.refresh();
+      },
+      error: (err) => {
+        this.clearingQueue.set(false);
+        const message = err?.error?.message ?? err?.message ?? JSON.stringify(err);
+        this.notificationService.showError(`Failed to clear queue: ${message}`, 'Clear Queue');
       },
     });
   }

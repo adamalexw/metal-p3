@@ -215,6 +215,39 @@ export class AdbService {
     });
   }
 
+  resolveClientInfo(remoteAddress?: string): { clientIp: string | null; tailscale: boolean } {
+    if (!remoteAddress) {
+      return { clientIp: null, tailscale: false };
+    }
+
+    const normalized = remoteAddress.trim().replace(/^::ffff:/i, '');
+    if (!normalized || normalized === '127.0.0.1' || normalized === '::1' || normalized === 'localhost') {
+      return { clientIp: null, tailscale: false };
+    }
+
+    const localAddresses = new Set(
+      Object.values(networkInterfaces())
+        .flat()
+        .map((addr) => addr?.address)
+        .filter((addr): addr is string => Boolean(addr)),
+    );
+
+    if (localAddresses.has(normalized)) {
+      return { clientIp: null, tailscale: false };
+    }
+
+    return { clientIp: normalized, tailscale: this.isTailscaleIp(normalized) };
+  }
+
+  private isTailscaleIp(ip: string): boolean {
+    if (/^fd7a:115c:a1e0:/i.test(ip)) {
+      return true;
+    }
+
+    const parts = ip.split('.').map(Number);
+    return parts.length === 4 && parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127;
+  }
+
   async connectWifi(profile?: string): Promise<{ connected: boolean; profile: string }> {
     const targetProfile = profile?.trim() || process.env['WIFI_PROFILE']?.trim() || DEFAULT_WIFI_PROFILE;
 

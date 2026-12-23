@@ -6,6 +6,9 @@ import { map, Observable } from 'rxjs';
 export interface AdbStatus {
   wifi: boolean;
   device: boolean;
+  clientIp?: string | null;
+  tailscale?: boolean;
+  queueCount?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,5 +36,9 @@ export class AdbService {
 
   adbStatus(): Observable<AdbStatus> {
     return this.http.get<AdbStatus>(`${this.baseUrl}/status`);
+  }
+
+  clearTransferQueue(): Observable<{ remaining: number }> {
+    return this.http.delete<{ remaining: number }>(`${this.api}transfer/queue`);
   }
 }

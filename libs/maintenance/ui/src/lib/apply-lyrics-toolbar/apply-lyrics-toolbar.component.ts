@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, inject, input, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
 import { CoverComponent } from '@metal-p3/cover/ui';
@@ -6,7 +7,7 @@ import { NavToolbarComponent } from '@metal-p3/shared/navigation';
 import { WA_WINDOW } from '@ng-web-apis/common';
 
 @Component({
-  imports: [RouterModule, NavToolbarComponent, CoverComponent, MatIconModule],
+  imports: [RouterModule, NavToolbarComponent, CoverComponent, MatButtonModule, MatIconModule],
   selector: 'app-lyrics-toolbar',
   templateUrl: './apply-lyrics-toolbar.component.html',
   styleUrls: ['./apply-lyrics-toolbar.component.scss'],

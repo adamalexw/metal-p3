@@ -1,18 +1,18 @@
 <app-nav-toolbar [showClose]="showClose()">
-  <div class="-pl-4 flex items-center gap-3 leading-5">
-    <app-cover [loading]="coverLoading()" [cover]="cover()" [width]="64" [height]="64" />
-    <button type="button" class="cursor-pointer" [disabled]="applying() || applied()" (click)="apply.emit()" mat-icon-button>
+  <div class="-pl-4 flex min-w-0 items-center gap-3 leading-5">
+    <app-cover class="shrink-0" [loading]="coverLoading()" [cover]="cover()" [width]="64" [height]="64" />
+    <button type="button" class="shrink-0 cursor-pointer" [disabled]="applying() || applied()" (click)="apply.emit()" mat-icon-button>
       <mat-icon title="apply">spellcheck</mat-icon>
     </button>
     @if (albumUrl(); as albumUrl) {
-      <button type="button" class="cursor-pointer" (click)="openLink(albumUrl)" mat-icon-button>
+      <button type="button" class="shrink-0 cursor-pointer" (click)="openLink(albumUrl)" mat-icon-button>
         <mat-icon title="metal archives">link</mat-icon>
       </button>
     }
-    <button type="button" class="cursor-pointer" [disabled]="trackTransferring() || !transferEnabled()" (click)="transfer.emit()" mat-icon-button>
+    <button type="button" class="shrink-0 cursor-pointer" [disabled]="trackTransferring() || !transferEnabled()" (click)="transfer.emit()" mat-icon-button>
       <mat-icon title="transfer">adb</mat-icon>
     </button>
-    <h3 class="cursor-pointer" [routerLink]="['/album', albumId]">{{ folder() }}</h3>
+    <h3 class="hidden cursor-pointer truncate lg:block" [routerLink]="['/album', albumId()]">{{ folder() }}</h3>
   </div>
   @if (!showClose()) {
     <div class="flex w-full flex-row-reverse">
@@ -20,3 +20,9 @@
     </div>
   }
 </app-nav-toolbar>
+
+@if (folder(); as folder) {
+  <div class="border-b border-white/10 px-3 py-2 lg:hidden">
+    <h3 class="cursor-pointer truncate text-base" [routerLink]="['/album', albumId()]">{{ folder }}</h3>
+  </div>
+}

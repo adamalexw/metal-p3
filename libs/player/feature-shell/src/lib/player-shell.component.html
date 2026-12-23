@@ -8,10 +8,10 @@
       }
     </div>
     <div class="static flex w-full" [class]="subDivClass()" [class.hidden]="!playerStore.activePlaylistItem()">
-      <app-cover class="aspect-square shrink-0 max-h-[calc(100vh-120px)] lg:max-h-none" [class]="coverSize()" [cover]="playerStore.activeItemCover()" />
+      <app-cover class="aspect-square shrink-0" [class]="coverSize()" [cover]="playerStore.activeItemCover()" />
 
       <app-player-controls
-        class="block w-full"
+        [class]="playerStore.footerMode() ? 'block w-full' : 'my-auto block w-full lg:my-0'"
         [footerMode]="playerStore.footerMode()"
         [isFirstItemPlaying]="playerStore.isFirstItemPlaying()"
         [isLastItemPlaying]="playerStore.isLastItemPlaying()"
@@ -47,4 +47,4 @@
   </div>
 }
 
-<audio #audio autoplay></audio>
+<audio #audio preload="auto"></audio>

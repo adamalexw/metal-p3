@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -62,6 +62,15 @@ export class ApplyLyricsComponent {
 
   displayedColumns = ['trackNumber', 'title', 'duration', 'maTrack', 'selected'];
   readonly dataSource = signal<ApplyLyrics[]>([]);
+  readonly allSelected = computed(() => {
+    const data = this.dataSource();
+    return data.length > 0 && data.every((item) => item.selected);
+  });
+  readonly someSelected = computed(() => {
+    const data = this.dataSource();
+    return data.some((item) => item.selected) && !this.allSelected();
+  });
+  readonly selectedCount = computed(() => this.dataSource().filter((item) => item.selected).length);
 
   private manualSelections = new Map<number, boolean>();
   private manualMaTracks = new Map<number, MetalArchivesAlbumTrack>();
@@ -127,7 +136,10 @@ export class ApplyLyricsComponent {
 
   onSelectAll(checked: boolean) {
     this.dataSource.update((data) => {
-      data.forEach((i) => (i.selected = checked));
+      data.forEach((i) => {
+        i.selected = checked;
+        this.manualSelections.set(i.id, checked);
+      });
       return [...data];
     });
   }

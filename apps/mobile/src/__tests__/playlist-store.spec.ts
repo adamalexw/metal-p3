@@ -3,6 +3,7 @@ import { MetalP3Player } from '../../modules/metalp3-player';
 import {
   PLAYLIST_STORAGE_KEY,
   _resetForTests,
+  addTracksToPlaylist,
   addTrackToPlaylist,
   createPlaylist,
   deletePlaylist,
@@ -47,7 +48,10 @@ jest.mock(
   '../../modules/metalp3-player',
   () => ({
     __esModule: true,
-    MetalP3Player: { importPlaylistManifests: jest.fn() },
+    MetalP3Player: {
+      importPlaylistManifests: jest.fn(),
+      consumePendingPlaylistAdditions: jest.fn().mockResolvedValue([]),
+    },
   }),
   { virtual: true },
 );
@@ -61,12 +65,15 @@ interface MockedStorage {
 
 const mocked = AsyncStorage as unknown as MockedStorage;
 const mockImportPlaylistManifests = MetalP3Player.importPlaylistManifests as jest.Mock;
+const mockConsumePendingPlaylistAdditions =
+  MetalP3Player.consumePendingPlaylistAdditions as jest.Mock;
 
 beforeEach(async () => {
   mocked.__store.clear();
   mocked.setItem.mockClear();
   mocked.getItem.mockClear();
   mockImportPlaylistManifests.mockReset();
+  mockConsumePendingPlaylistAdditions.mockReset().mockResolvedValue([]);
   _resetForTests();
 });
 
@@ -101,6 +108,21 @@ describe('playlist-store', () => {
     await addTrackToPlaylist(pl.id, 'track-1');
 
     expect(getPlaylist(pl.id)?.trackIds).toEqual(['track-1', 'track-2']);
+  });
+
+  it('adds multiple tracks in a single write while skipping duplicates', async () => {
+    await loadPlaylists();
+    const pl = await createPlaylist('Album Mix');
+    await addTrackToPlaylist(pl.id, 'track-1');
+    const writesBefore = mocked.setItem.mock.calls.length;
+
+    await addTracksToPlaylist(pl.id, ['track-1', 'track-2', 'track-3', 'track-2']);
+
+    expect(getPlaylist(pl.id)?.trackIds).toEqual(['track-1', 'track-2', 'track-3']);
+    expect(mocked.setItem.mock.calls.length).toBe(writesBefore + 1);
+
+    await addTracksToPlaylist(pl.id, ['track-1', 'track-3']);
+    expect(mocked.setItem.mock.calls.length).toBe(writesBefore + 1);
   });
 
   it('persists across a fresh load (round-trip)', async () => {
@@ -346,5 +368,22 @@ describe('reconcileImportedPlaylists', () => {
     // The originally-scheduled 1s retry must have been cancelled.
     await jest.advanceTimersByTimeAsync(10000);
     expect(mockImportPlaylistManifests).toHaveBeenCalledTimes(2);
+  });
+
+  it('merges pending native Android Auto playlist additions on reconcile', async () => {
+    await loadPlaylists();
+    const pl = await createPlaylist('Car Mix');
+    await addTrackToPlaylist(pl.id, '1');
+
+    mockConsumePendingPlaylistAdditions.mockResolvedValueOnce([
+      { playlistId: pl.id, trackIds: ['1', '2', '3'] },
+    ]);
+    mockImportPlaylistManifests.mockResolvedValueOnce({ imported: [], pending: 0 });
+
+    await reconcileImportedPlaylists();
+
+    expect(getPlaylist(pl.id)?.trackIds).toEqual(['1', '2', '3']);
+    const persisted = JSON.parse(mocked.__store.get(PLAYLIST_STORAGE_KEY) ?? '[]');
+    expect(persisted[0].trackIds).toEqual(['1', '2', '3']);
   });
 });

@@ -1,11 +1,16 @@
 import { Device } from '@devicefarmer/adbkit';
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { Request } from 'express';
 import { from, Observable } from 'rxjs';
 import { AdbService } from './adb.service';
+import { TransferQueueService } from './transfer-queue.service';
 
 @Controller('adb')
 export class AdbController {
-  constructor(private readonly adbService: AdbService) {}
+  constructor(
+    private readonly adbService: AdbService,
+    private readonly transferQueueService: TransferQueueService,
+  ) {}
 
   @Post('pair')
   pair(@Body() address: { host: string; port: number; code: string }): Observable<string> {
@@ -33,7 +38,18 @@ export class AdbController {
   }
 
   @Get('status')
-  async status(): Promise<{ wifi: boolean; device: boolean }> {
-    return { wifi: this.adbService.isWifiConnected(), device: await this.adbService.hasDevice() };
+  async status(@Req() req: Request): Promise<{ wifi: boolean; device: boolean; clientIp: string | null; tailscale: boolean; queueCount: number }> {
+    const forwarded = req.headers['x-forwarded-for'];
+    const forwardedIp = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : undefined;
+    const remoteAddress = forwardedIp || req.socket?.remoteAddress || req.ip;
+    const { clientIp, tailscale } = this.adbService.resolveClientInfo(remoteAddress);
+
+    return {
+      wifi: this.adbService.isWifiConnected(),
+      device: await this.adbService.hasDevice(),
+      clientIp,
+      tailscale,
+      queueCount: this.transferQueueService.getCount(),
+    };
   }
 }

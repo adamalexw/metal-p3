@@ -23,7 +23,7 @@ module.exports = function withWindowsMemoryLimits(config) {
     setOrAdd('org.gradle.parallel', 'false');
     setOrAdd('org.gradle.workers.max', '2');
     setOrAdd('kotlin.daemon.jvmargs', '-Xmx2g -XX:MaxMetaspaceSize=512m');
-    setOrAdd('kotlin.compiler.execution.strategy', 'daemon');
+    setOrAdd('kotlin.compiler.execution.strategy', 'in-process');
     setOrAdd('reactNativeArchitectures', 'arm64-v8a');
 
     return config;

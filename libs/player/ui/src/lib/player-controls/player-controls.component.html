@@ -17,8 +17,8 @@
       </div>
     </mat-toolbar-row>
   }
-  <mat-toolbar-row class="-mr-16 h-16! gap-2 lg:mr-0">
-    <div class="flex h-full items-center" [class.w-full]="!footerMode()" [class.justify-center]="!footerMode()" [class.gap-2]="!footerMode()">
+  <mat-toolbar-row [class]="footerMode() ? '-mr-16 h-16! gap-2 lg:mr-0' : 'h-20! gap-2 lg:h-16!'">
+    <div [class]="footerMode() ? 'flex h-full items-center' : 'flex h-full w-full items-center justify-center gap-6 lg:gap-2'">
       <ng-container *ngTemplateOutlet="controlsTemplate" />
     </div>
     @if (footerMode()) {
@@ -52,21 +52,21 @@
 </mat-toolbar>
 
 <ng-template #controlsTemplate>
-  <button type="button" class="leading-none" [class.scale-300]="!footerMode()" [class.lg:scale-100]="!footerMode()" (click)="onPrevious()" mat-icon-button>
-    <mat-icon mat-list-icon>skip_previous</mat-icon>
+  <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="onPrevious()" mat-icon-button>
+    <mat-icon [class]="footerMode() ? '' : 'size-12! text-[48px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>skip_previous</mat-icon>
   </button>
   @if (!currentItem()?.playing) {
-    <button type="button" class="leading-none" [class.scale-300]="!footerMode()" [class.lg:scale-100]="!footerMode()" (click)="playItem.emit()" mat-icon-button>
-      <mat-icon mat-list-icon>play_arrow</mat-icon>
+    <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="playItem.emit()" mat-icon-button>
+      <mat-icon [class]="footerMode() ? '' : 'size-16! text-[64px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>play_arrow</mat-icon>
     </button>
   }
   @if (currentItem()?.playing) {
-    <button type="button" class="leading-none" [class.scale-300]="!footerMode()" [class.lg:scale-100]="!footerMode()" (click)="pauseItem.emit()" mat-icon-button>
-      <mat-icon mat-list-icon>pause</mat-icon>
+    <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="pauseItem.emit()" mat-icon-button>
+      <mat-icon [class]="footerMode() ? '' : 'size-16! text-[64px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>pause</mat-icon>
     </button>
   }
-  <button type="button" class="leading-none" [class.scale-300]="!footerMode()" [class.lg:scale-100]="!footerMode()" [disabled]="isLastItemPlaying()" (click)="next.emit()" mat-icon-button>
-    <mat-icon mat-list-icon>skip_next</mat-icon>
+  <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none disabled:opacity-40 lg:p-0'" [disabled]="isLastItemPlaying()" (click)="next.emit()" mat-icon-button>
+    <mat-icon [class]="footerMode() ? '' : 'size-12! text-[48px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>skip_next</mat-icon>
   </button>
 </ng-template>
 

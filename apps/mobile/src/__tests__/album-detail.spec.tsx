@@ -179,12 +179,19 @@ function noop(): void {
 
 
 const { setLibraryTracks, clearLibraryCache } = require('../lib/library-cache');
+const {
+  _resetForTests: resetPlaylists,
+  createPlaylist,
+  getPlaylist,
+  loadPlaylists,
+} = require('../lib/playlist-store');
 const AlbumDetailScreen = require('../../app/album/[key]').default;
 
 describe('AlbumDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     clearLibraryCache();
+    resetPlaylists();
     setLibraryTracks(tracks);
     mockParams.current = { key: 'mastodon|leviathan' };
     mockPlayer.getStateAsync.mockResolvedValue(idleState);
@@ -330,6 +337,24 @@ describe('AlbumDetailScreen', () => {
     expect(mockMedia.deleteTracksAsync).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(queryByTestId('confirm-delete-sheet')).toBeNull();
+    });
+  });
+
+  it('Add to playlist button opens the sheet and adds all album tracks to the selected playlist', async () => {
+    await loadPlaylists();
+    const playlist = await createPlaylist('Favorites');
+
+    const { findByTestId, queryByTestId } = render(<AlbumDetailScreen />);
+    fireEvent.press(await findByTestId('album-detail-add-to-playlist'));
+
+    const row = await findByTestId(`add-to-playlist-row-${playlist.id}`);
+    fireEvent.press(row);
+
+    await waitFor(() => {
+      expect(getPlaylist(playlist.id)?.trackIds).toEqual(['track-1', 'track-2']);
+    });
+    await waitFor(() => {
+      expect(queryByTestId('add-to-playlist-sheet')).toBeNull();
     });
   });
 });

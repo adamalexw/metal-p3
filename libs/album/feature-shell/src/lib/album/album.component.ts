@@ -148,6 +148,11 @@ export class AlbumShellComponent {
     }
   }
 
+  onSaveTrack(album: Album, albumTrack: TrackBase) {
+    const track = this.getTrack(album, albumTrack);
+    this.trackStore.saveTrack({ track });
+  }
+
   onFindUrl(artist: string, album: string) {
     this.albumStore.findMetalArchivesUrl({ id: this.id(), artist, album });
   }

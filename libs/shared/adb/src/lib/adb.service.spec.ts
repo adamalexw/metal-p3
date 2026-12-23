@@ -183,3 +183,26 @@ describe('AdbService.transferPlaylistManifest', () => {
     expect(pushMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('AdbService.resolveClientInfo', () => {
+  let service: AdbService;
+
+  beforeEach(() => {
+    service = new AdbService({} as unknown as FileSystemService);
+  });
+
+  it('returns null for loopback addresses', () => {
+    expect(service.resolveClientInfo('127.0.0.1')).toEqual({ clientIp: null, tailscale: false });
+    expect(service.resolveClientInfo('::1')).toEqual({ clientIp: null, tailscale: false });
+    expect(service.resolveClientInfo('::ffff:127.0.0.1')).toEqual({ clientIp: null, tailscale: false });
+  });
+
+  it('identifies Tailscale IPv4 CGNAT addresses and strips ::ffff: prefix', () => {
+    expect(service.resolveClientInfo('::ffff:100.101.20.5')).toEqual({ clientIp: '100.101.20.5', tailscale: true });
+    expect(service.resolveClientInfo('100.64.0.1')).toEqual({ clientIp: '100.64.0.1', tailscale: true });
+  });
+
+  it('identifies non-Tailscale LAN client addresses', () => {
+    expect(service.resolveClientInfo('::ffff:192.168.86.20')).toEqual({ clientIp: '192.168.86.20', tailscale: false });
+  });
+});

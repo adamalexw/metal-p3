@@ -6,8 +6,10 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import MiniPlayer from '../src/components/MiniPlayer';
+import SyncBanner from '../src/components/SyncBanner';
 import { startArtworkPrefetcher } from '../src/lib/artwork-prefetcher';
 import { loadPlaylists, reconcileImportedPlaylists } from '../src/lib/playlist-store';
+import { startAutoSync } from '../src/lib/sync-service';
 import { tw } from '../src/lib/tw';
 
 export default function RootLayout() {
@@ -25,6 +27,8 @@ export default function RootLayout() {
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => startAutoSync(), []);
 
   return (
     <GestureHandlerRootView style={tw`flex-1`}>
@@ -44,6 +48,7 @@ export default function RootLayout() {
             <Stack.Screen name="+not-found" />
           </Stack>
           <MiniPlayer />
+          <SyncBanner />
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>

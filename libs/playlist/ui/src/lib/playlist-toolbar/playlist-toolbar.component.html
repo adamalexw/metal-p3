@@ -52,6 +52,12 @@
       </button>
     }
 
+    @if ((playlistSize() ?? 0) > 0) {
+      <button type="button" class="lg:hidden!" aria-label="Toggle playlist" (click)="togglePlaylist.emit()" mat-icon-button>
+        <mat-icon title="playlist">format_list_bulleted</mat-icon>
+      </button>
+    }
+
     <div class="ml-auto flex flex-row-reverse items-center">
       <button type="button" (click)="closePlaylist.emit()" mat-icon-button>
         <mat-icon>close</mat-icon>

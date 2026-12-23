@@ -1,5 +1,5 @@
 import { RenameTrack, TrackDto, TransferPlaylistRequest } from '@metal-p3/api-interfaces';
-import { AdbService } from '@metal-p3/shared/adb';
+import { AdbService, TransferQueueService } from '@metal-p3/shared/adb';
 import { FileSystemService, isAudioFile } from '@metal-p3/shared/file-system';
 import { Injectable, Logger } from '@nestjs/common';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
@@ -49,6 +49,7 @@ export class TrackService {
   constructor(
     private readonly fileSystemService: FileSystemService,
     private readonly adbService: AdbService,
+    private readonly transferQueueService: TransferQueueService,
   ) {}
 
   getTracks(files: string[]): Observable<TrackDto[]> {
@@ -179,7 +180,7 @@ export class TrackService {
       baseTags = { ...baseTags, userDefinedText };
     }
 
-    if (track.lyrics) {
+    if (track.lyrics !== undefined) {
       baseTags = { ...baseTags, unsynchronisedLyrics: { text: track.lyrics, language: 'eng' } };
     }
 
@@ -359,7 +360,12 @@ export class TrackService {
   }
 
   async transferTrack(file: string): Promise<void> {
-    await this.adbService.transferFile(file);
+    if (await this.adbService.hasDevice()) {
+      await this.adbService.transferFile(file);
+      return;
+    }
+
+    this.transferQueueService.enqueueTrack(file);
   }
 
   async transferPlaylist(request: TransferPlaylistRequest): Promise<void> {
@@ -375,12 +381,19 @@ export class TrackService {
         relativePath: `${this.fileSystemService.getParentFoler(t.fullPath)}/${this.fileSystemService.getFilename(t.fullPath)}`,
       }));
 
-    await this.adbService.transferPlaylistManifest({
-      version: 1,
+    const manifest = {
+      version: 1 as const,
       playlistId: request.playlistId,
       name,
       transferredAt: Date.now(),
       tracks,
-    });
+    };
+
+    if (await this.adbService.hasDevice()) {
+      await this.adbService.transferPlaylistManifest(manifest);
+      return;
+    }
+
+    this.transferQueueService.enqueuePlaylist(manifest);
   }
 }

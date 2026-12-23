@@ -65,7 +65,12 @@ export class TrackService {
   }
 
   playTrack(file: string): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/playTrack?file=${encodeURIComponent(file)}`, { responseType: 'blob' });
+    return this.http.get(this.getPlayTrackUrl(file), { responseType: 'blob' });
+  }
+
+  getPlayTrackUrl(file: string, cacheBust?: number): string {
+    const query = `file=${encodeURIComponent(file)}`;
+    return cacheBust !== undefined ? `${this.baseUrl}/playTrack?${query}&_r=${cacheBust}` : `${this.baseUrl}/playTrack?${query}`;
   }
 
   deleteTrack(file: string): Observable<unknown> {

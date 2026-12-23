@@ -43,16 +43,25 @@ describe('AdbStatusService', () => {
       expect(service.transferEnabled()).toBe(false);
     });
 
-    it('should be false when wifi is down', () => {
+    it('should be true when a device is attached even if wifi is down (e.g. Tailscale or USB)', () => {
       expectStatusRequest().flush({ wifi: false, device: true });
 
-      expect(service.transferEnabled()).toBe(false);
+      expect(service.transferEnabled()).toBe(true);
     });
 
     it('should be false before the first response arrives', () => {
       expect(service.transferEnabled()).toBe(false);
 
       expectStatusRequest().flush({ wifi: true, device: true });
+    });
+
+    it('should expose clientIp, isTailscale, and queueCount and enable transfers on Tailscale', () => {
+      expectStatusRequest().flush({ wifi: false, device: false, clientIp: '100.101.20.5', tailscale: true, queueCount: 3 });
+
+      expect(service.clientIp()).toBe('100.101.20.5');
+      expect(service.isTailscale()).toBe(true);
+      expect(service.queueCount()).toBe(3);
+      expect(service.transferEnabled()).toBe(true);
     });
   });
 

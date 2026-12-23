@@ -19,7 +19,7 @@ export interface PlayerState {
 const initialState: PlayerState = {
   visible: false,
   footerMode: true,
-  showPlaylist: true,
+  showPlaylist: false,
   activeTrack: undefined,
 };
 
@@ -52,6 +52,11 @@ export const PlayerStore = signalStore(
   withComputed((store) => ({
     isFirstItemPlaying: computed(() => store.activeItemIndex() === 0),
     isLastItemPlaying: computed(() => store.activeItemIndex() === store.playlistSize() - 1),
+    nextPlaylistItem: computed(() => {
+      const index = store.activeItemIndex();
+      const pl = store.playlist();
+      return index >= 0 && index < pl.length - 1 ? pl[index + 1] : undefined;
+    }),
   })),
   withMethods((store) => ({
     _getCoverSuccess(payload: { id: string; cover: string }) {
@@ -68,11 +73,14 @@ export const PlayerStore = signalStore(
   })),
   withMethods((store, coverService = inject(CoverService), errorService = inject(ErrorService)) => ({
     show() {
-      patchState(store, { visible: true, footerMode: false, showPlaylist: true });
+      patchState(store, { visible: true, footerMode: false, showPlaylist: false });
+    },
+    expand() {
+      patchState(store, { footerMode: false, showPlaylist: false });
     },
     close() {
       this.clear();
-      patchState(store, { visible: false });
+      patchState(store, { visible: false, footerMode: true, showPlaylist: false });
     },
     toggleView() {
       patchState(store, { footerMode: !store.footerMode() });
@@ -175,6 +183,53 @@ export const PlayerStore = signalStore(
 
       const seenFolders = new Set<string>();
       tracks.forEach((track) => {
+        const key = track.folder || track.id;
+        if (!seenFolders.has(key)) {
+          seenFolders.add(key);
+          this._getCover({ id: track.id, folder: track.folder || '' });
+        }
+      });
+    },
+    revokeUnusedBlobUrls(keepIds: Iterable<string>) {
+      const keep = new Set(keepIds);
+      const updaters = store
+        .entities()
+        .filter((item) => !keep.has(item.id) && typeof item.url === 'string' && item.url.startsWith('blob:'))
+        .map((item) => {
+          URL.revokeObjectURL(item.url as string);
+          return updateEntity<PlaylistItem>({ id: item.id, changes: { url: undefined } });
+        });
+
+      if (updaters.length > 0) {
+        patchState(store, ...updaters);
+      }
+    },
+    restore(payload: { items: PlaylistItem[]; activeTrack: string | undefined; footerMode: boolean; playing: boolean }) {
+      if (!payload.items.length) return;
+
+      const resolvedActiveId =
+        payload.activeTrack && payload.items.some((item) => item.id === payload.activeTrack) ? payload.activeTrack : payload.items[0].id;
+
+      const restoredItems: PlaylistItem[] = payload.items.map((item, index) => ({
+        ...item,
+        index: typeof item.index === 'number' ? item.index : index,
+        playing: item.id === resolvedActiveId ? payload.playing : false,
+        paused: item.id === resolvedActiveId ? !payload.playing : false,
+      }));
+
+      patchState(
+        store,
+        {
+          activeTrack: resolvedActiveId,
+          footerMode: payload.footerMode,
+          showPlaylist: false,
+        },
+        removeAllEntities(),
+        addEntities(restoredItems),
+      );
+
+      const seenFolders = new Set<string>();
+      restoredItems.forEach((track) => {
         const key = track.folder || track.id;
         if (!seenFolders.has(key)) {
           seenFolders.add(key);

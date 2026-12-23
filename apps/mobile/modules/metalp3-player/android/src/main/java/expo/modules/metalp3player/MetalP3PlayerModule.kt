@@ -139,6 +139,14 @@ class MetalP3PlayerModule : Module() {
       PlaylistStore.write(ctx, json)
     }
 
+    AsyncFunction("consumePendingPlaylistAdditionsAsync") {
+      val ctx = appContext.reactContext
+        ?: throw CodedException("E_NO_CONTEXT", "React context unavailable", null)
+      PlaylistStore.consumePendingAdditions(ctx).map { entry ->
+        mapOf("playlistId" to entry.playlistId, "trackIds" to entry.trackIds)
+      }
+    }
+
     AsyncFunction("importPlaylistManifestsAsync") {
       val ctx = appContext.reactContext
         ?: throw CodedException("E_NO_CONTEXT", "React context unavailable", null)

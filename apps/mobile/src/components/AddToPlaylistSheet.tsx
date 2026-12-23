@@ -11,7 +11,7 @@ import BottomSheetScaffold from './BottomSheetScaffold';
 import { errorMessage } from '../lib/error-message';
 import {
   DuplicatePlaylistNameError,
-  addTrackToPlaylist,
+  addTracksToPlaylist,
   createPlaylist,
 } from '../lib/playlist-store';
 import { usePlaylists } from '../lib/usePlaylists';
@@ -19,13 +19,13 @@ import { tw } from '../lib/tw';
 
 interface AddToPlaylistSheetProps {
   visible: boolean;
-  trackId: string | null;
+  trackIds: string[];
   onClose: () => void;
 }
 
 type Mode = 'list' | 'create';
 
-export default function AddToPlaylistSheet({ visible, trackId, onClose }: AddToPlaylistSheetProps) {
+export default function AddToPlaylistSheet({ visible, trackIds, onClose }: AddToPlaylistSheetProps) {
   const playlists = usePlaylists();
   const [mode, setMode] = useState<Mode>('list');
   const [newName, setNewName] = useState('');
@@ -50,10 +50,10 @@ export default function AddToPlaylistSheet({ visible, trackId, onClose }: AddToP
   );
 
   const handlePick = async (playlistId: string) => {
-    if (!trackId || busy) return;
+    if (trackIds.length === 0 || busy) return;
     setBusy(true);
     try {
-      await addTrackToPlaylist(playlistId, trackId);
+      await addTracksToPlaylist(playlistId, trackIds);
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -62,7 +62,7 @@ export default function AddToPlaylistSheet({ visible, trackId, onClose }: AddToP
   };
 
   const handleCreate = async () => {
-    if (!trackId || !canCreate) return;
+    if (trackIds.length === 0 || !canCreate) return;
     if (duplicate) {
       setError(`A playlist named "${trimmedName}" already exists.`);
       return;
@@ -71,7 +71,7 @@ export default function AddToPlaylistSheet({ visible, trackId, onClose }: AddToP
     setError(null);
     try {
       const created = await createPlaylist(trimmedName);
-      await addTrackToPlaylist(created.id, trackId);
+      await addTracksToPlaylist(created.id, trackIds);
       onClose();
     } catch (err) {
       if (err instanceof DuplicatePlaylistNameError) {

@@ -56,6 +56,7 @@ export class TracksComponent {
   playTrack = output<Track>();
   addTrackToPlaylist = output<Track>();
   delete = output<Track>();
+  saveLyrics = output<TracksForm>();
 
   isHandset = toSignal(this.breakpointObserver.observe([Breakpoints.Large, Breakpoints.XLarge]).pipe(map(({ matches }) => matches)));
   
@@ -81,12 +82,12 @@ export class TracksComponent {
       .afterDismissed()
       .pipe(
         take(1),
-        filter((newLyrics) => newLyrics !== undefined),
-        tap((newLyrics) =>
-          this.field()
-            [index].lyrics()
-            .value.set(newLyrics ?? ''),
-        ),
+        filter((newLyrics): newLyrics is string => newLyrics !== undefined),
+        tap((newLyrics) => {
+          const trackField = this.field()[index];
+          trackField.lyrics().value.set(newLyrics);
+          this.saveLyrics.emit({ ...trackField().value(), lyrics: newLyrics });
+        }),
       )
       .subscribe();
   }

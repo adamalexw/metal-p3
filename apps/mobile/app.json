@@ -39,7 +39,8 @@
       ],
       "./plugins/withKotlinJvmTarget.js",
       "./plugins/withWindowsMemoryLimits.js",
-      "./plugins/withProguardRules.js"
+      "./plugins/withProguardRules.js",
+      "./plugins/withCleartextTraffic.js"
     ],
     "experiments": {
       "typedRoutes": true

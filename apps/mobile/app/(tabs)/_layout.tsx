@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import { Drawer, DrawerContentScrollView, DrawerItemList } from 'expo-router/drawer';
-import { Disc3, ListMusic, Music4 } from 'lucide-react-native';
+import { CloudDownload, Disc3, ListMusic, Music4 } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { tw } from '../../src/lib/tw';
@@ -71,6 +71,17 @@ export default function TabsLayout() {
           drawerItemStyle: hasQueue ? undefined : { display: 'none' },
           drawerIcon: ({ color }) => (
             <Music4 size={22} color={color} strokeWidth={2.25} strokeLinecap="square" />
+          ),
+        }}
+      />
+      <Drawer.Screen
+        name="sync"
+        options={{
+          title: 'Sync from PC',
+          drawerLabel: 'Sync from PC',
+          headerShown: false,
+          drawerIcon: ({ color }) => (
+            <CloudDownload size={22} color={color} strokeWidth={2.25} strokeLinecap="square" />
           ),
         }}
       />

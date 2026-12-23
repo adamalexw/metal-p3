@@ -32,7 +32,72 @@
     <mat-progress-bar class="w-full" [value]="trackTransferringProgress()" mode="determinate" />
   }
 
-  <mat-table [dataSource]="dataSource()" [trackBy]="trackByFn">
+  <div class="flex flex-col gap-3 p-3 lg:hidden">
+    @if (dataSource().length) {
+      <div class="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-1">
+        <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="onSelectAll($event.checked)">
+          Select all ({{ selectedCount() }}/{{ dataSource().length }})
+        </mat-checkbox>
+      </div>
+    }
+
+    @for (element of dataSource(); track element.id) {
+      <div class="rounded-lg border border-white/10 bg-white/5 p-3 transition-opacity" [class.opacity-60]="!element.selected">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-baseline gap-2">
+              <span class="shrink-0 text-sm opacity-70">{{ element.trackNumber }}</span>
+              <span class="break-words">{{ element.title }}</span>
+            </div>
+
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+              <span class="opacity-70">{{ (element.duration ?? 0) * 1000 | date: 'mm:ss' : 'UTC' }}</span>
+              @if (element.lyricsSource === 'synced') {
+                <span class="rounded bg-emerald-700 px-2 py-0.5 text-xs text-white uppercase">Synced</span>
+              } @else if (element.syncedLyricsStatus) {
+                <span
+                  class="rounded px-2 py-0.5 text-xs text-white uppercase"
+                  [class.bg-red-700]="element.syncedLyricsStatus === 'error'"
+                  [class.bg-gray-600]="element.syncedLyricsStatus === 'empty'"
+                >
+                  {{ element.syncedLyricsStatus === 'error' ? 'Sync failed' : 'No synced' }}
+                </span>
+                <button type="button" aria-label="Retry synced lyrics" title="Retry synced lyrics" (click)="retryLyrics.emit(element.id)" mat-icon-button>
+                  <mat-icon>refresh</mat-icon>
+                </button>
+              }
+            </div>
+          </div>
+
+          <mat-checkbox
+            class="shrink-0"
+            [checked]="element.selected"
+            [aria-label]="'Select ' + element.title"
+            (change)="onSelectItem(element.id, $event.checked)"
+          />
+        </div>
+
+        @if (maTracks().length) {
+          <mat-form-field class="mt-2 w-full" floatLabel="auto" subscriptSizing="dynamic">
+            <mat-label>Select lyrics track</mat-label>
+            <mat-select [value]="element.maTrack" (selectionChange)="onSelectMaTrack(element.id, $event.value)">
+              <mat-option>None</mat-option>
+              @for (track of maTracks(); track track) {
+                <mat-option [value]="track">
+                  {{ track.trackNumber }} {{ track.title }} / {{ track.duration }}
+                  @if (element.lyricsSource !== 'synced') {
+                    / {{ getLyricsLength(track.lyrics) }}
+                  }
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+    }
+  </div>
+
+  <mat-table class="hidden! lg:block!" [dataSource]="dataSource()" [trackBy]="trackByFn">
     <ng-container matColumnDef="trackNumber">
       <mat-header-cell *matHeaderCellDef>#</mat-header-cell>
       <mat-cell *matCellDef="let element">
@@ -89,7 +154,9 @@
     </ng-container>
 
     <ng-container matColumnDef="selected">
-      <mat-header-cell *matHeaderCellDef><mat-checkbox [checked]="true" (change)="onSelectAll($event.checked)" /></mat-header-cell>
+      <mat-header-cell *matHeaderCellDef>
+        <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="onSelectAll($event.checked)" />
+      </mat-header-cell>
       <mat-cell *matCellDef="let element">
         <mat-checkbox [checked]="element.selected" (change)="onSelectItem(element.id, $event.checked)" />
       </mat-cell>
