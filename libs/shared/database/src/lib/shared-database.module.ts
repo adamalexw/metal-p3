@@ -4,6 +4,6 @@ import { PrismaService } from './prisma.service';
 
 @Module({
   providers: [DbService, PrismaService],
-  exports: [DbService],
+  exports: [DbService, PrismaService],
 })
 export class SharedDatabaseModule {}

@@ -5,7 +5,7 @@ import type { Browser } from 'puppeteer';
 import puppeteer from 'puppeteer-extra';
 // import createPuppeteerStealth from 'puppeteer-extra-plugin-stealth';
 import { Observable, catchError, from, map, of } from 'rxjs';
-import { extractBandProps, extractTracks, mapSearchResults } from './metal-archives-helpers';
+import { extractBandProps, extractTracks, mapSearchResults, parseUpcomingRow, type UpcomingReleaseRow } from './metal-archives-helpers';
 
 const idleCloseMs = 60_000;
 
@@ -56,6 +56,94 @@ export class MetalArchivesService implements OnModuleDestroy {
         return coverLink ? coverLink.getAttribute('href') ?? null : null;
       })
     );
+  }
+
+  getUpcomingReleases(options?: {
+    stopBeforeDateAdded?: Date;
+    onPage?: (info: { page: number; fetched: number; total: number }) => void;
+  }): Promise<{ releases: UpcomingReleaseRow[]; maxDateAdded?: Date; totalRecords: number; stoppedEarly: boolean }> {
+    return this.enqueue(async () => {
+      if (this.idleTimer) {
+        clearTimeout(this.idleTimer);
+        this.idleTimer = undefined;
+      }
+
+      try {
+        const browser = await this.getBrowser();
+        const defaultPage = (await browser.pages())[0];
+
+        await defaultPage.goto(`${this.baseUrl}release/upcoming`);
+        await defaultPage.waitForSelector('#MA_logo', { timeout: 15000 }).catch((error) => Logger.warn(`Upcoming page wait warning: ${error}`));
+
+        const releases: UpcomingReleaseRow[] = [];
+        let maxDateAdded: Date | undefined;
+        let totalRecords = 0;
+        let stoppedEarly = false;
+        let start = 0;
+        let page = 1;
+        const pageSize = 100;
+
+        while (true) {
+          const url = `/release/ajax-upcoming/json/1?sEcho=${page}&iColumns=6&iDisplayStart=${start}&iDisplayLength=${pageSize}&iSortCol_0=5&sSortDir_0=desc&bSortable_5=true`;
+          const data = (await defaultPage.evaluate(async (fetchUrl: string) => {
+            const response = await fetch(fetchUrl, { credentials: 'same-origin' });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status} fetching ${fetchUrl}`);
+            }
+            return response.json();
+          }, url)) as { iTotalRecords?: number; aaData?: string[][] };
+
+          if (!data?.aaData?.length) {
+            break;
+          }
+
+          totalRecords = data.iTotalRecords ?? totalRecords;
+          let validDateAddedOnPage = 0;
+          let allOlderThanStop = true;
+
+          for (const rawRow of data.aaData) {
+            const parsed = parseUpcomingRow(rawRow);
+            if (!parsed) {
+              continue;
+            }
+
+            releases.push(parsed);
+
+            if (parsed.dateAdded) {
+              validDateAddedOnPage++;
+              if (!maxDateAdded || parsed.dateAdded > maxDateAdded) {
+                maxDateAdded = parsed.dateAdded;
+              }
+              if (options?.stopBeforeDateAdded && parsed.dateAdded >= options.stopBeforeDateAdded) {
+                allOlderThanStop = false;
+              }
+            }
+          }
+
+          start += data.aaData.length;
+          options?.onPage?.({ page, fetched: start, total: totalRecords });
+
+          if (options?.stopBeforeDateAdded && validDateAddedOnPage > 0 && allOlderThanStop) {
+            stoppedEarly = true;
+            break;
+          }
+
+          if (totalRecords > 0 && start >= totalRecords) {
+            break;
+          }
+
+          page += 1;
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+
+        return { releases, maxDateAdded, totalRecords, stoppedEarly };
+      } catch (error) {
+        await this.closeBrowser();
+        throw error;
+      } finally {
+        this.scheduleIdleClose();
+      }
+    });
   }
 
   private getApiResponse<T>(url: string, waitItem: string, isJson = false): Observable<T> {

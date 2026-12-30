@@ -1,0 +1,23 @@
+<app-release-radar-toolbar
+  [total]="store.total()"
+  [lastSyncedAt]="store.lastSyncedAt()"
+  [loading]="store.loading()"
+  [syncing]="store.syncing()"
+  [syncProgress]="store.syncProgress()"
+  (sync)="onSync()"
+  (forceSync)="onForceSync()"
+  (removeOwned)="onRemoveOwned()"
+  (openIgnoredGenres)="onOpenIgnoredGenres()"
+/>
+
+<app-release-radar-table
+  [items]="store.items()"
+  [loading]="store.loading()"
+  [loadingMore]="store.loadingMore()"
+  [hasMore]="store.hasMore()"
+  [sortBy]="store.sortBy()"
+  [sortDirection]="store.sortDirection()"
+  (sortChange)="onSortChange($event)"
+  (loadMore)="onLoadMore()"
+  (removeItem)="onRemoveItem($event)"
+/>

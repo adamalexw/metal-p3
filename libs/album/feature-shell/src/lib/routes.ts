@@ -13,4 +13,8 @@ export const routes: Routes = [
     path: 'setlist-importer',
     loadChildren: () => import('@metal-p3/setlist-importer').then((m) => m.SETLIST_IMPORTER_ROUTES),
   },
+  {
+    path: 'release-radar',
+    loadChildren: () => import('@metal-p3/release-radar').then((m) => m.RELEASE_RADAR_ROUTES),
+  },
 ];

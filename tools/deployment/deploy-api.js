@@ -89,6 +89,7 @@ fs.copySync('decorate-angular-cli.js', path.join(dest, 'decorate-angular-cli.js'
 
 process.chdir(dest);
 execSync('npm install', { stdio: 'inherit' });
+execSync('npx prisma db push', { stdio: 'inherit' });
 execSync('npx prisma generate', { stdio: 'inherit' });
 
 if (pm2Processes.length > 0) {

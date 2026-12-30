@@ -28,6 +28,14 @@ export class HomeComponent {
     { initialValue: this.router.url !== '/' }
   );
 
+  isReleaseRadar = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url.startsWith('/release-radar'))
+    ),
+    { initialValue: this.router.url.startsWith('/release-radar') }
+  );
+
   sideNavMode = toSignal(this.breakpointObserver.observe([Breakpoints.Handset]).pipe(map(({ matches }) => (matches ? ('over' as const) : ('side' as const)))), { initialValue: 'side' });
 
   onCloseAdvancedSearch() {

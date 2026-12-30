@@ -81,6 +81,11 @@ html {
   color: var(--theme-gold) !important;
 }
 
+.mat-mdc-unelevated-button .mat-icon {
+  --mat-icon-color: currentColor !important;
+  color: currentColor !important;
+}
+
 // Force text inputs to use Inter for readability
 input:not([type="checkbox"]):not([type="radio"]),
 textarea,

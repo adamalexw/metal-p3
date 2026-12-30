@@ -1,0 +1,21 @@
+{
+  "name": "release-radar-api",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/release-radar/api/src",
+  "projectType": "library",
+  "tags": ["scope:release-radar", "type:api"],
+  "targets": {
+    "test": {
+      "outputs": ["{workspaceRoot}/coverage/libs/release-radar/api"],
+      "options": {
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<app-ignored-genres
+  [genres]="store.ignoredGenres()"
+  [loading]="store.loadingGenres()"
+  [inDialog]="inDialog"
+  (addGenre)="onAdd($event)"
+  (updateGenre)="onUpdate($event)"
+  (deleteGenre)="onDelete($event)"
+  (closeDialog)="onClose()"
+/>

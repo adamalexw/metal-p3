@@ -1,0 +1,22 @@
+{
+  "name": "release-radar-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/release-radar/data-access/src",
+  "prefix": "app",
+  "tags": ["scope:release-radar", "type:data-access"],
+  "targets": {
+    "test": {
+      "outputs": ["{workspaceRoot}/coverage/libs/release-radar/data-access"],
+      "options": {
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
+    }
+  }
+}
