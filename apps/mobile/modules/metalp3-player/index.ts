@@ -1,11 +1,5 @@
 import { EventSubscription, requireNativeModule } from 'expo-modules-core';
-import type {
-  ImportManifestsResult,
-  PendingPlaylistAddition,
-  PlaybackState,
-  QueueItem,
-  RepeatMode,
-} from './src/MetalP3Player.types';
+import type { ImportManifestsResult, PlaybackState, QueueItem, RepeatMode } from './src/MetalP3Player.types';
 
 export * from './src/MetalP3Player.types';
 
@@ -27,7 +21,6 @@ interface NativeModule {
   clearQueueAsync(): Promise<void>;
   getStateAsync(): Promise<PlaybackState>;
   setPlaylistsAsync(json: string): Promise<void>;
-  consumePendingPlaylistAdditionsAsync(): Promise<PendingPlaylistAddition[]>;
   importPlaylistManifestsAsync(): Promise<ImportManifestsResult>;
   addListener(eventName: 'stateChanged', listener: (state: PlaybackState) => void): EventSubscription;
 }
@@ -54,8 +47,6 @@ export const MetalP3Player = {
   clearQueue: () => native.clearQueueAsync(),
   getStateAsync: () => native.getStateAsync(),
   setPlaylists: (json: string) => native.setPlaylistsAsync(json),
-  consumePendingPlaylistAdditions: (): Promise<PendingPlaylistAddition[]> =>
-    native.consumePendingPlaylistAdditionsAsync(),
   importPlaylistManifests: (): Promise<ImportManifestsResult> => native.importPlaylistManifestsAsync(),
   addStateListener: (listener: (state: PlaybackState) => void) =>
     native.addListener('stateChanged', listener),

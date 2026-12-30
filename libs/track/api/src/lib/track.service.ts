@@ -232,11 +232,12 @@ export class TrackService {
     } else if (tracks[0]?.folder) {
       const coverPath = join(tracks[0].folder, 'Cover.jpg');
       if (existsSync(coverPath)) {
+        const buffer = await sharpFn(readFileSync(coverPath)).resize({ height: 500, width: 500 }).jpeg().toBuffer();
         coverImage = {
           mime: 'image/jpeg',
           type: { id: 3, name: 'front cover' },
           description: 'front cover',
-          imageBuffer: readFileSync(coverPath),
+          imageBuffer: buffer,
         };
       }
     }

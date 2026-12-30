@@ -1,5 +1,5 @@
 import { TrackDto } from '@metal-p3/api-interfaces';
-import { AdbService } from '@metal-p3/shared/adb';
+import { AdbService, TransferQueueService } from '@metal-p3/shared/adb';
 import { FileSystemService } from '@metal-p3/shared/file-system';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { parseFile } from 'music-metadata';
@@ -33,7 +33,7 @@ describe('TrackService.saveTrack tag building', () => {
   beforeEach(() => {
     const fileSystem = { setReadAndWritePermission: jest.fn() } as unknown as FileSystemService;
     const adb = {} as AdbService;
-    service = new TrackService(fileSystem, adb);
+    service = new TrackService(fileSystem, adb, {} as TransferQueueService);
     updateSpy = jest.spyOn(service, 'updateTrack').mockResolvedValue();
   });
 
@@ -79,7 +79,7 @@ describe('TrackService.getTracks', () => {
   beforeEach(() => {
     const fileSystem = { setReadAndWritePermission: jest.fn() } as unknown as FileSystemService;
     const adb = {} as AdbService;
-    service = new TrackService(fileSystem, adb);
+    service = new TrackService(fileSystem, adb, {} as TransferQueueService);
   });
 
   it('should preserve file order when metadata resolves out of order for both mp3 and flac', async () => {
@@ -109,7 +109,7 @@ describe('TrackService.renameTrack', () => {
       renameWithRetry: renameWithRetryMock,
       filenameValidator: (name: string) => name,
     } as unknown as FileSystemService;
-    service = new TrackService(fileSystem, {} as AdbService);
+    service = new TrackService(fileSystem, {} as AdbService, {} as TransferQueueService);
   });
 
   it('preserves .mp3 extension when renaming', async () => {
@@ -161,7 +161,7 @@ describe('TrackService lrc sidecar', () => {
     writeFileSync(mp3Path, '');
     const fileSystem = { setReadAndWritePermission: jest.fn() } as unknown as FileSystemService;
     const adb = {} as AdbService;
-    service = new TrackService(fileSystem, adb);
+    service = new TrackService(fileSystem, adb, {} as TransferQueueService);
     jest.spyOn(service, 'updateTrack').mockResolvedValue();
   });
 
@@ -217,7 +217,7 @@ describe('TrackService.updateTrack and getTags (node-taglib-sharp)', () => {
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), 'metal-p3-taglib-'));
     const fileSystem = { setReadAndWritePermission: jest.fn() } as unknown as FileSystemService;
-    service = new TrackService(fileSystem, {} as AdbService);
+    service = new TrackService(fileSystem, {} as AdbService, {} as TransferQueueService);
   });
 
   afterEach(() => {
@@ -319,5 +319,49 @@ describe('TrackService.updateTrack and getTags (node-taglib-sharp)', () => {
     } finally {
       mp3File.dispose();
     }
+  });
+});
+
+describe('TrackService.saveTracks cover resizing', () => {
+  let service: TrackService;
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'metal-p3-cover-'));
+    const fileSystem = { setReadAndWritePermission: jest.fn() } as unknown as FileSystemService;
+    service = new TrackService(fileSystem, {} as AdbService, {} as never);
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it('resizes an oversized folder Cover.jpg to 500x500 before embedding', async () => {
+    const sharp = require('sharp');
+    const largeCover = await sharp({
+      create: { width: 2000, height: 2000, channels: 3, background: { r: 120, g: 30, b: 30 } },
+    })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    writeFileSync(join(folder, 'Cover.jpg'), largeCover);
+
+    const updateSpy = jest.spyOn(service, 'updateTrack').mockResolvedValue();
+    await service.saveTracks([
+      {
+        id: 1,
+        fullPath: join(folder, '01 - Test.mp3'),
+        folder,
+        file: '01 - Test.mp3',
+        trackNumber: '01',
+        title: 'Test',
+      } as TrackDto,
+    ]);
+
+    const embedded = updateSpy.mock.calls[0][0].image!;
+    expect(embedded).toBeDefined();
+    expect(embedded.mime).toBe('image/jpeg');
+    const meta = await sharp(embedded.imageBuffer).metadata();
+    expect(meta.width).toBe(500);
+    expect(meta.height).toBe(500);
   });
 });

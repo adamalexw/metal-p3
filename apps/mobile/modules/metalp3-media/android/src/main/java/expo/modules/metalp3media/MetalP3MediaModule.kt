@@ -7,6 +7,8 @@ import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -21,7 +23,9 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -570,7 +574,7 @@ class MetalP3MediaModule : Module() {
       val dir = java.io.File(ctx.filesDir, "metalp3-artwork")
       val hash = uriString.hashCode().toUInt()
       val existingFile = dir.listFiles()?.firstOrNull { it.name.startsWith("art_$hash.") }
-      if (existingFile != null && existingFile.exists()) {
+      if (existingFile != null && existingFile.exists() && existingFile.length() > 0L) {
         val mimeType = when (existingFile.extension) {
           "png" -> "image/png"
           "webp" -> "image/webp"
@@ -585,20 +589,231 @@ class MetalP3MediaModule : Module() {
     } catch (_: Throwable) {}
 
     val r = MediaMetadataRetriever()
-    try {
+    val rawBytes = try {
       r.setDataSource(ctx, Uri.parse(uriString))
-      val bytes = r.embeddedPicture ?: return null
-      val mimeType = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) ?: "image/jpeg"
-      val file = cacheArtworkFile(uriString, bytes, mimeType)
-      return mapOf(
-        "fileUri" to Uri.fromFile(file).toString(),
-        "mimeType" to mimeType,
-        "byteLength" to bytes.size,
-      )
-    } catch (e: Throwable) {
-      throw e
+      r.embeddedPicture
+    } catch (_: Throwable) {
+      null
     } finally {
       r.release()
+    } ?: extractEmbeddedPictureFallback(uriString) ?: return null
+
+    val (bytes, mimeType) = normalizeArtworkBytes(rawBytes)
+    val file = cacheArtworkFile(uriString, bytes, mimeType)
+    return mapOf(
+      "fileUri" to Uri.fromFile(file).toString(),
+      "mimeType" to mimeType,
+      "byteLength" to bytes.size,
+    )
+  }
+
+  /**
+   * Fallback embedded-picture extractor for files where Android's
+   * MediaMetadataRetriever returns null — most notably MP3s whose ID3v2 tag
+   * exceeds Stagefright's 3 MiB `kMaxMetadataSize` cap (e.g. high-res 3000x3000
+   * cover art). Streams headers/frames directly without buffering the whole file.
+   */
+  private fun extractEmbeddedPictureFallback(uriString: String): ByteArray? {
+    val uri = try { Uri.parse(uriString) } catch (_: Throwable) { return null }
+    return try {
+      ctx.contentResolver.openInputStream(uri)?.use { input ->
+        val magic = readExact(input, 4) ?: return@use null
+        when {
+          magic[0] == 'I'.code.toByte() && magic[1] == 'D'.code.toByte() && magic[2] == '3'.code.toByte() ->
+            parseId3v2Picture(input, magic[3].toInt() and 0xFF)
+          magic[0] == 'f'.code.toByte() && magic[1] == 'L'.code.toByte() &&
+            magic[2] == 'a'.code.toByte() && magic[3] == 'C'.code.toByte() ->
+            parseFlacPicture(input)
+          else -> null
+        }
+      }
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
+  private fun parseId3v2Picture(input: InputStream, major: Int): ByteArray? {
+    if (major !in 2..4) return null
+    val rest = readExact(input, 6) ?: return null
+    val flags = rest[1].toInt() and 0xFF
+    val tagSize = synchsafe(rest, 2)
+    val maxTagBytes = 24 * 1024 * 1024
+    if (tagSize <= 0 || tagSize > maxTagBytes) return null
+
+    var remaining = tagSize
+    if ((flags and 0x40) != 0 && major >= 3) {
+      val extHdr = readExact(input, 4) ?: return null
+      remaining -= 4
+      val extSize = if (major == 4) synchsafe(extHdr, 0) - 4 else readInt32(extHdr, 0)
+      if (extSize > 0) {
+        if (extSize > remaining || !skipExact(input, extSize.toLong())) return null
+        remaining -= extSize
+      }
+    }
+
+    var fallbackPic: ByteArray? = null
+    val headerLen = if (major == 2) 6 else 10
+    while (remaining >= headerLen) {
+      val hdr = readExact(input, headerLen) ?: break
+      remaining -= headerLen
+      if (hdr[0] == 0.toByte()) break
+
+      val idLen = if (major == 2) 3 else 4
+      val id = String(hdr, 0, idLen, Charsets.ISO_8859_1)
+      val frameSize = when (major) {
+        2 -> ((hdr[3].toInt() and 0xFF) shl 16) or ((hdr[4].toInt() and 0xFF) shl 8) or (hdr[5].toInt() and 0xFF)
+        4 -> synchsafe(hdr, 4)
+        else -> readInt32(hdr, 4)
+      }
+      if (frameSize <= 0 || frameSize > remaining) break
+      remaining -= frameSize
+
+      if ((major == 2 && id == "PIC") || (major >= 3 && id == "APIC")) {
+        val body = readExact(input, frameSize) ?: break
+        val dataOffset = if (major == 4 && ((hdr[9].toInt() and 0x01) != 0)) 4 else 0
+        val parsed = if (major == 2) parsePicFrame(body) else parseApicFrame(body, dataOffset)
+        if (parsed != null) {
+          val (picType, imgBytes) = parsed
+          if (picType == 3) return imgBytes // Front Cover
+          if (fallbackPic == null) fallbackPic = imgBytes
+        }
+      } else {
+        if (!skipExact(input, frameSize.toLong())) break
+      }
+    }
+    return fallbackPic
+  }
+
+  private fun parseApicFrame(body: ByteArray, offset: Int): Pair<Int, ByteArray>? {
+    if (offset + 4 >= body.size) return null
+    val encoding = body[offset].toInt() and 0xFF
+    val mimeEnd = findNullTerminator(body, offset + 1, 0)
+    if (mimeEnd < 0 || mimeEnd >= body.size) return null
+    val picType = body[mimeEnd].toInt() and 0xFF
+    val descEnd = findNullTerminator(body, mimeEnd + 1, encoding)
+    if (descEnd < 0 || descEnd >= body.size) return null
+    return picType to body.copyOfRange(descEnd, body.size)
+  }
+
+  private fun parsePicFrame(body: ByteArray): Pair<Int, ByteArray>? {
+    if (body.size < 6) return null
+    val encoding = body[0].toInt() and 0xFF
+    val picType = body[4].toInt() and 0xFF
+    val descEnd = findNullTerminator(body, 5, encoding)
+    if (descEnd < 0 || descEnd >= body.size) return null
+    return picType to body.copyOfRange(descEnd, body.size)
+  }
+
+  private fun parseFlacPicture(input: InputStream): ByteArray? {
+    val maxBlockBytes = 24 * 1024 * 1024
+    var fallbackPic: ByteArray? = null
+    while (true) {
+      val hdr = readExact(input, 4) ?: break
+      val isLast = (hdr[0].toInt() and 0x80) != 0
+      val blockType = hdr[0].toInt() and 0x7F
+      val blockLen = ((hdr[1].toInt() and 0xFF) shl 16) or ((hdr[2].toInt() and 0xFF) shl 8) or (hdr[3].toInt() and 0xFF)
+      if (blockType == 6 && blockLen in 32..maxBlockBytes) {
+        val body = readExact(input, blockLen) ?: break
+        val picType = readInt32(body, 0)
+        val mimeLen = readInt32(body, 4)
+        val descLenPos = 8 + mimeLen
+        if (mimeLen >= 0 && descLenPos + 4 <= body.size) {
+          val descLen = readInt32(body, descLenPos)
+          val dataLenPos = descLenPos + 4 + descLen + 16
+          if (descLen >= 0 && dataLenPos + 4 <= body.size) {
+            val dataLen = readInt32(body, dataLenPos)
+            val dataStart = dataLenPos + 4
+            if (dataLen > 0 && dataStart + dataLen <= body.size) {
+              val imgBytes = body.copyOfRange(dataStart, dataStart + dataLen)
+              if (picType == 3) return imgBytes
+              if (fallbackPic == null) fallbackPic = imgBytes
+            }
+          }
+        }
+      } else {
+        if (!skipExact(input, blockLen.toLong())) break
+      }
+      if (isLast) break
+    }
+    return fallbackPic
+  }
+
+  private fun readExact(input: InputStream, count: Int): ByteArray? {
+    val buf = ByteArray(count)
+    var read = 0
+    while (read < count) {
+      val n = input.read(buf, read, count - read)
+      if (n <= 0) return null
+      read += n
+    }
+    return buf
+  }
+
+  private fun skipExact(input: InputStream, count: Long): Boolean {
+    var remaining = count
+    val scratch = ByteArray(8192)
+    while (remaining > 0) {
+      val skipped = input.skip(remaining)
+      if (skipped > 0) {
+        remaining -= skipped
+      } else {
+        val n = input.read(scratch, 0, minOf(remaining, scratch.size.toLong()).toInt())
+        if (n <= 0) return false
+        remaining -= n
+      }
+    }
+    return true
+  }
+
+  private fun sniffImageMimeType(bytes: ByteArray): String {
+    if (bytes.size >= 8 &&
+      bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+      bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+    ) {
+      return "image/png"
+    }
+    if (bytes.size >= 12 &&
+      bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
+      bytes[2] == 'F'.code.toByte() && bytes[3] == 'F'.code.toByte() &&
+      bytes[8] == 'W'.code.toByte() && bytes[9] == 'E'.code.toByte() &&
+      bytes[10] == 'B'.code.toByte() && bytes[11] == 'P'.code.toByte()
+    ) {
+      return "image/webp"
+    }
+    return "image/jpeg"
+  }
+
+  /**
+   * Downscale oversized embedded artwork (e.g. 3000x3000 multi-MB covers)
+   * before caching to disk so expo-image, the widget, and lockscreen loaders
+   * don't stall or OOM decoding giant bitmaps.
+   */
+  private fun normalizeArtworkBytes(rawBytes: ByteArray): Pair<ByteArray, String> {
+    val detectedMime = sniffImageMimeType(rawBytes)
+    if (rawBytes.size <= 512 * 1024) {
+      return rawBytes to detectedMime
+    }
+    return try {
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+      val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+      if (maxDim <= 0) return rawBytes to detectedMime
+      var sampleSize = 1
+      while (maxDim / (sampleSize * 2) >= 1000) {
+        sampleSize *= 2
+      }
+      val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+      val bmp = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+        ?: return rawBytes to detectedMime
+      try {
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+        out.toByteArray() to "image/jpeg"
+      } finally {
+        bmp.recycle()
+      }
+    } catch (_: Throwable) {
+      rawBytes to detectedMime
     }
   }
 

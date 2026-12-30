@@ -33,11 +33,6 @@ export interface ImportManifestsResult {
   pending: number;
 }
 
-export interface PendingPlaylistAddition {
-  playlistId: string;
-  trackIds: string[];
-}
-
 export interface PlaybackState {
   ready: boolean;
   isPlaying: boolean;

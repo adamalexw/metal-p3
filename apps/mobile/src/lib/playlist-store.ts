@@ -86,12 +86,7 @@ export async function loadPlaylists(): Promise<Playlist[]> {
     } finally {
       loaded = true;
       loadPromise = null;
-      const mergedFromNative = await drainNativePlaylistAdditions();
-      if (mergedFromNative) {
-        await persist();
-      } else {
-        syncToNative();
-      }
+      syncToNative();
       notify();
     }
     return playlists;
@@ -363,84 +358,11 @@ async function mergeImported(imported: ImportedPlaylist[]): Promise<void> {
  *
  * @param attempt internal — retry index into RECONCILE_RETRY_DELAYS_MS.
  */
-interface PendingNativeAddition {
-  playlistId: string;
-  trackIds: string[];
-}
-
-async function consumePendingNativeAdditions(): Promise<PendingNativeAddition[]> {
-  let fn: (() => Promise<PendingNativeAddition[]>) | undefined;
-  try {
-    const mod: {
-      MetalP3Player?: {
-        consumePendingPlaylistAdditions?: () => Promise<PendingNativeAddition[]>;
-      };
-    } = require('../../modules/metalp3-player');
-    fn = mod?.MetalP3Player?.consumePendingPlaylistAdditions;
-  } catch (err) {
-    if (process.env.JEST_WORKER_ID === undefined) {
-      console.warn('playlist-store: consumePendingPlaylistAdditions unavailable', err);
-    }
-    return [];
-  }
-  if (!fn) return [];
-  try {
-    const result = await fn();
-    return Array.isArray(result) ? result : [];
-  } catch (err) {
-    if (process.env.JEST_WORKER_ID === undefined) {
-      console.warn('playlist-store: consumePendingPlaylistAdditions failed', err);
-    }
-    return [];
-  }
-}
-
-/**
- * Merge any track additions performed natively (e.g. from Android Auto) into
- * the in-memory playlist list. Returns true if any playlist was mutated.
- */
-async function drainNativePlaylistAdditions(): Promise<boolean> {
-  const pending = await consumePendingNativeAdditions();
-  if (pending.length === 0) return false;
-  let mutated = false;
-  const now = Date.now();
-  const next = playlists.map((p) => ({ ...p, trackIds: [...p.trackIds] }));
-  for (const entry of pending) {
-    if (!entry?.playlistId || !Array.isArray(entry.trackIds)) continue;
-    const target = next.find((p) => p.id === entry.playlistId);
-    if (!target) continue;
-    const seen = new Set(target.trackIds);
-    let changed = false;
-    for (const id of entry.trackIds) {
-      if (typeof id !== 'string' || seen.has(id)) continue;
-      seen.add(id);
-      target.trackIds.push(id);
-      changed = true;
-    }
-    if (changed) {
-      target.updatedAt = now;
-      mutated = true;
-    }
-  }
-  if (mutated) {
-    playlists = next;
-  }
-  return mutated;
-}
-
 export async function reconcileImportedPlaylists(attempt = 0): Promise<void> {
   // A fresh reconcile (e.g. app-foreground) supersedes any scheduled retry.
   if (attempt === 0 && reconcileRetryHandle) {
     clearTimeout(reconcileRetryHandle);
     reconcileRetryHandle = null;
-  }
-
-  if (attempt === 0) {
-    if (!loaded) await loadPlaylists();
-    if (await drainNativePlaylistAdditions()) {
-      await persist();
-      notify();
-    }
   }
 
   const pendingCall = importManifestsOnce();

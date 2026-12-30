@@ -49,5 +49,14 @@ export function startArtworkPrefetcher(): void {
     if (appState !== 'active') return;
     repairArtworkTheme(lastCurrentUri);
     repairArtworkTheme(lastNextUri);
+    // Re-query player state in case a track transition event was missed while
+    // backgrounded, then repair whatever is actually playing now.
+    MetalP3Player.getStateAsync()
+      .then((state) => {
+        onState(state);
+        repairArtworkTheme(lastCurrentUri);
+        repairArtworkTheme(lastNextUri);
+      })
+      .catch(() => undefined);
   });
 }

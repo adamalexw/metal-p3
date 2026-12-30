@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronLeft, ListPlus, Play } from 'lucide-react-native';
+import { ChevronLeft, Play } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useState, type RefObject } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -205,33 +205,15 @@ export default function AlbumDetailScreen() {
                 {meta}
               </Text>
               
-              <View style={tw`flex-row items-center gap-3 w-full mt-5`}>
-                <PlayShuffleButtons
-                  theme={theme}
-                  compact
-                  onPlay={() => void playFrom(0)}
-                  onShuffle={() => void playShuffled()}
-                  subject="album"
-                  testIDPrefix="album-detail"
-                  style={tw`flex-1`}
-                />
-                <Pressable
-                  style={[
-                    tw`self-stretch items-center justify-center rounded-full px-3.5`,
-                    {
-                      borderWidth: 1.5,
-                      backgroundColor: theme.surface,
-                      borderColor: theme.accent,
-                    },
-                  ]}
-                  onPress={() => setPlaylistTrackIds(group.tracks.map((t) => t.id))}
-                  testID="album-detail-add-to-playlist"
-                  accessibilityRole="button"
-                  accessibilityLabel="Add album to playlist"
-                >
-                  <ListPlus size={18} color={theme.accent} strokeWidth={2.5} strokeLinecap="square" />
-                </Pressable>
-              </View>
+              <PlayShuffleButtons
+                theme={theme}
+                compact
+                onPlay={() => void playFrom(0)}
+                onShuffle={() => void playShuffled()}
+                subject="album"
+                testIDPrefix="album-detail"
+                style={tw`w-full mt-5`}
+              />
             </View>
           </View>
         }

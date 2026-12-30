@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import { MetalP3Player, type PlaybackState } from '../../modules/metalp3-player';
 
 type Listener = () => void;
@@ -35,6 +36,11 @@ function start(): void {
     MetalP3Player.addStateListener((s) => {
       state = s;
       notify();
+    });
+    AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && listeners.size > 0) {
+        refresh();
+      }
     });
   }
   // Re-sync on the 0 → 1 subscriber transition: events fired while nothing

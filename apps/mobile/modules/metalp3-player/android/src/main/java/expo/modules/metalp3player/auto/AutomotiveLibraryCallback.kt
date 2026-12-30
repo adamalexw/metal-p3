@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -231,35 +232,18 @@ class AutomotiveLibraryCallback(private val context: Context) :
       val tracks = MediaStoreLibrary.tracksForAlbum(context, albumId)
       if (tracks.isEmpty()) emptyList()
       else {
-        val actions = buildList {
-          add(shuffleItem(Ids.shuffleAlbum(albumId)))
-          if (PlaylistStore.list(context).isNotEmpty()) {
-            add(addToPlaylistItem(albumId))
-          }
-        }
+        val actions = listOf(
+          shuffleItem(Ids.shuffleAlbum(albumId)),
+          addToQueueItem(albumId),
+        )
         actions + tracks.map { track ->
           trackItem(track, albumId = albumId)
         }
       }
     }
-    parentId.startsWith(Ids.ADD_ALBUM_PREFIX) -> {
-      if (parentId.contains(Ids.PLAYLIST_TARGET_MARKER)) {
-        if (page > 0) emptyList()
-        else addAlbumToPlaylistChildren(parentId, session)
-      } else {
-        val albumId = parentId.removePrefix(Ids.ADD_ALBUM_PREFIX).toLongOrNull() ?: return null
-        val albumTrackIds = MediaStoreLibrary.tracksForAlbum(context, albumId).map { it.id }.toSet()
-        PlaylistStore.list(context).map { pl ->
-          val alreadyIn = albumTrackIds.isNotEmpty() && pl.trackIds.containsAll(albumTrackIds)
-          browsable(
-            id = Ids.addAlbumToPlaylistTarget(albumId, pl.id),
-            title = pl.name,
-            subtitle = if (alreadyIn) "Already added" else trackCountSubtitle(pl.trackIds.size),
-            artworkUri = playlistArtworkUri(pl),
-            mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
-          )
-        }
-      }
+    parentId.startsWith(Ids.ADD_ALBUM_TO_QUEUE_PREFIX) -> {
+      if (page > 0) emptyList()
+      else addAlbumToQueueChildren(parentId, session)
     }
     parentId == Ids.CAT_PLAYLISTS -> PlaylistStore.list(context).map { pl ->
       browsable(
@@ -312,21 +296,9 @@ class AutomotiveLibraryCallback(private val context: Context) :
       val pid = mediaId.removePrefix(Ids.SHUFFLE_PLAYLIST_PREFIX)
       shuffleItem(mediaId)
     }
-    mediaId.startsWith(Ids.ADD_ALBUM_PREFIX) -> {
-      if (mediaId.contains(Ids.PLAYLIST_TARGET_MARKER)) {
-        val playlistId = mediaId.substringAfter(Ids.PLAYLIST_TARGET_MARKER)
-        val pl = PlaylistStore.byId(context, playlistId) ?: return null
-        browsable(
-          id = mediaId,
-          title = pl.name,
-          subtitle = trackCountSubtitle(pl.trackIds.size),
-          artworkUri = playlistArtworkUri(pl),
-          mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
-        )
-      } else {
-        val albumId = mediaId.removePrefix(Ids.ADD_ALBUM_PREFIX).toLongOrNull() ?: return null
-        addToPlaylistItem(albumId)
-      }
+    mediaId.startsWith(Ids.ADD_ALBUM_TO_QUEUE_PREFIX) -> {
+      val albumId = mediaId.removePrefix(Ids.ADD_ALBUM_TO_QUEUE_PREFIX).toLongOrNull() ?: return null
+      addToQueueItem(albumId)
     }
     mediaId.startsWith(Ids.ALBUM_PREFIX) -> {
       val albumId = mediaId.removePrefix(Ids.ALBUM_PREFIX).toLongOrNull() ?: return null
@@ -439,64 +411,49 @@ class AutomotiveLibraryCallback(private val context: Context) :
   }
 
   /**
-   * A browsable "Add to playlist" row placed next to Shuffle at the top of an
-   * album screen. Opening it lists existing playlists; tapping one adds all
-   * tracks from the album without interrupting current playback.
+   * A browsable "Add to queue" row placed next to Shuffle at the top of an
+   * album screen. Tapping it appends all tracks from the album to the active
+   * ExoPlayer queue without interrupting current playback.
    */
-  private fun addToPlaylistItem(albumId: Long): MediaItem {
-    val iconUri = Uri.parse("android.resource://${context.packageName}/drawable/metalp3_auto_ic_playlist_add")
+  private fun addToQueueItem(albumId: Long): MediaItem {
+    val iconUri = Uri.parse("android.resource://${context.packageName}/drawable/metalp3_auto_ic_queue_add")
     return browsable(
-      id = Ids.addAlbumToPlaylistRoot(albumId),
-      title = "Add to playlist",
+      id = Ids.addAlbumToQueue(albumId),
+      title = "Add to queue",
       subtitle = null,
       artworkUri = iconUri,
-      mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
+      mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
     )
   }
 
-  private fun addAlbumToPlaylistChildren(
+  private fun addAlbumToQueueChildren(
     mediaId: String,
     session: MediaLibraryService.MediaLibrarySession,
   ): List<MediaItem> {
-    val albumId = mediaId.removePrefix(Ids.ADD_ALBUM_PREFIX)
-      .substringBefore(Ids.PLAYLIST_TARGET_MARKER)
-      .toLongOrNull() ?: return emptyList()
-    val playlistId = mediaId.substringAfter(Ids.PLAYLIST_TARGET_MARKER)
-      .takeIf { it.isNotBlank() } ?: return emptyList()
-
+    val albumId = mediaId.removePrefix(Ids.ADD_ALBUM_TO_QUEUE_PREFIX).toLongOrNull()
+      ?: return emptyList()
     val tracks = MediaStoreLibrary.tracksForAlbum(context, albumId)
     if (tracks.isEmpty()) return emptyList()
 
-    val result = PlaylistStore.addTracks(context, playlistId, tracks.map { it.id })
-      ?: return emptyList()
-
-    if (result.addedCount > 0) {
-      mainHandler.post {
-        session.notifyChildrenChanged(Ids.CAT_ALBUMS, Int.MAX_VALUE, null)
-        session.notifyChildrenChanged(Ids.CAT_PLAYLISTS, Int.MAX_VALUE, null)
-        session.notifyChildrenChanged(Ids.playlist(playlistId), Int.MAX_VALUE, null)
+    val items = tracks.map { track -> trackItem(track, albumId = albumId) }
+    mainHandler.post {
+      val player = session.player
+      player.addMediaItems(items)
+      if (player.playbackState == Player.STATE_IDLE) {
+        player.prepare()
       }
     }
 
-    val title = if (result.addedCount > 0) {
-      "Added to ${result.playlistName}"
-    } else {
-      "Already in ${result.playlistName}"
-    }
-    val subtitle = when (result.addedCount) {
-      0 -> "All tracks already in playlist"
-      1 -> "1 track added"
-      else -> "${result.addedCount} tracks added"
-    }
-    val iconUri = Uri.parse("android.resource://${context.packageName}/drawable/metalp3_auto_ic_playlist_add")
+    val subtitle = if (tracks.size == 1) "1 track added" else "${tracks.size} tracks added"
+    val iconUri = Uri.parse("android.resource://${context.packageName}/drawable/metalp3_auto_ic_queue_add")
     val metadata = MediaMetadata.Builder()
-      .setTitle(title)
+      .setTitle("Added to queue")
       .setSubtitle(subtitle)
       .setArtist(subtitle)
       .setArtworkUri(iconUri)
       .setIsBrowsable(false)
       .setIsPlayable(false)
-      .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
+      .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
       .build()
     return listOf(
       MediaItem.Builder()
@@ -561,16 +518,13 @@ class AutomotiveLibraryCallback(private val context: Context) :
     const val TRACK_PREFIX = "metalp3:track:"
     const val SHUFFLE_ALBUM_PREFIX = "metalp3:shuffle:album:"
     const val SHUFFLE_PLAYLIST_PREFIX = "metalp3:shuffle:playlist:"
-    const val ADD_ALBUM_PREFIX = "metalp3:add-to-playlist:album:"
-    const val PLAYLIST_TARGET_MARKER = ":playlist:"
+    const val ADD_ALBUM_TO_QUEUE_PREFIX = "metalp3:add-to-queue:album:"
     fun album(id: Long) = "$ALBUM_PREFIX$id"
     fun playlist(id: String) = "$PLAYLIST_PREFIX$id"
     fun track(id: Long) = "$TRACK_PREFIX$id"
     fun shuffleAlbum(id: Long) = "$SHUFFLE_ALBUM_PREFIX$id"
     fun shufflePlaylist(id: String) = "$SHUFFLE_PLAYLIST_PREFIX$id"
-    fun addAlbumToPlaylistRoot(albumId: Long) = "$ADD_ALBUM_PREFIX$albumId"
-    fun addAlbumToPlaylistTarget(albumId: Long, playlistId: String) =
-      "$ADD_ALBUM_PREFIX$albumId$PLAYLIST_TARGET_MARKER$playlistId"
+    fun addAlbumToQueue(albumId: Long) = "$ADD_ALBUM_TO_QUEUE_PREFIX$albumId"
     fun playlistTrack(playlistId: String, trackId: Long) = "$PLAYLIST_PREFIX$playlistId:track:$trackId"
     fun albumTrack(albumId: Long, trackId: Long) = "$ALBUM_PREFIX$albumId:track:$trackId"
   }

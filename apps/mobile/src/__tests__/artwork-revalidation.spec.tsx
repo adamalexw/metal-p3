@@ -1,5 +1,19 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, render, renderHook, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+
+const mockReloadAsync = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('expo-image', () => {
+  const React = require('react');
+  const { Image: RNImage } = require('react-native');
+  const Image = React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) => {
+    React.useImperativeHandle(ref, () => ({
+      reloadAsync: mockReloadAsync,
+    }));
+    return React.createElement(RNImage, props);
+  });
+  return { __esModule: true, Image };
+});
 
 const mockMedia = {
   audioPermission: 'android.permission.READ_MEDIA_AUDIO',
@@ -153,5 +167,45 @@ describe('foreground revalidation', () => {
     await waitFor(() => {
       expect(getCachedTrackArtwork(uri)).toBe('file:///art/4.jpg');
     });
+  });
+
+  it('reloads expo-image when returning to active from background', () => {
+    const ArtworkImage = require('../components/ArtworkImage').default;
+    const appStateSpy = jest.spyOn(AppState, 'addEventListener');
+    const prevState = AppState.currentState;
+    (AppState as { currentState: string }).currentState = 'active';
+
+    try {
+      const { unmount } = render(
+        <ArtworkImage uri="file:///art/5.jpg" trackUri="content://track/5" />,
+      );
+
+      const handlers = appStateSpy.mock.calls
+        .filter(([event]) => event === 'change')
+        .map(([, handler]) => handler);
+      expect(handlers.length).toBeGreaterThan(0);
+
+      // Going to background should not reload.
+      act(() => {
+        handlers.forEach((handler) => handler('background'));
+      });
+      expect(mockReloadAsync).not.toHaveBeenCalled();
+
+      // Returning to active should force expo-image to reload from disk/cache.
+      act(() => {
+        handlers.forEach((handler) => handler('active'));
+      });
+      expect(mockReloadAsync).toHaveBeenCalledTimes(1);
+
+      // Redundant active event should not reload again.
+      act(() => {
+        handlers.forEach((handler) => handler('active'));
+      });
+      expect(mockReloadAsync).toHaveBeenCalledTimes(1);
+
+      unmount();
+    } finally {
+      (AppState as { currentState: string }).currentState = prevState;
+    }
   });
 });

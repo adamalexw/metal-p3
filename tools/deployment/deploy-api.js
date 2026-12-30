@@ -4,18 +4,64 @@ const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 
 const dest = 'c:\\metal-p3\\api';
+const normalizedDest = path.resolve(dest).toLowerCase();
 
-// Kill any process holding port 3333 before copying
-try {
-  const netstat = execSync('netstat -ano', { encoding: 'utf8' });
-  const match = netstat.split('\n').find((line) => line.includes(':3333') && line.includes('LISTENING'));
-  if (match) {
-    const pid = match.trim().split(/\s+/).pop();
-    console.log(`Killing process on port 3333 (PID ${pid})...`);
-    execSync(`taskkill /F /PID ${pid}`, { stdio: 'inherit' });
+function getPort3333Pid() {
+  try {
+    const netstat = execSync('netstat -ano', { encoding: 'utf8' });
+    const match = netstat.split('\n').find((line) => line.includes(':3333') && line.includes('LISTENING'));
+    if (match) {
+      return Number(match.trim().split(/\s+/).pop());
+    }
+  } catch (e) {
+    // No process on port 3333
   }
-} catch (e) {
-  // No process on port 3333 — safe to continue
+  return null;
+}
+
+function findPm2Processes(portPid) {
+  try {
+    const output = execSync('pm2 jlist', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const start = output.indexOf('[');
+    const end = output.lastIndexOf(']');
+    if (start === -1 || end === -1) return [];
+    const list = JSON.parse(output.slice(start, end + 1));
+    return list.filter((proc) => {
+      const cwd = proc.pm2_env?.pm_cwd ? path.resolve(proc.pm2_env.pm_cwd).toLowerCase() : '';
+      const execPath = proc.pm2_env?.pm_exec_path ? path.resolve(proc.pm2_env.pm_exec_path).toLowerCase() : '';
+      return (
+        cwd === normalizedDest ||
+        cwd.startsWith(normalizedDest + path.sep) ||
+        execPath === normalizedDest ||
+        execPath.startsWith(normalizedDest + path.sep) ||
+        (portPid && proc.pid === portPid)
+      );
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+const portPid = getPort3333Pid();
+const pm2Processes = findPm2Processes(portPid);
+
+// Stop any matching PM2 process cleanly so PM2 does not auto-restart it mid-deploy
+for (const proc of pm2Processes) {
+  if (proc.pm2_env?.status !== 'stopped') {
+    console.log(`Stopping PM2 process "${proc.name}" (id ${proc.pm_id})...`);
+    execSync(`pm2 stop ${proc.pm_id}`, { stdio: 'inherit' });
+  }
+}
+
+// Fallback: kill any remaining non-PM2 process holding port 3333 before copying
+const remainingPid = getPort3333Pid();
+if (remainingPid) {
+  try {
+    console.log(`Killing process on port 3333 (PID ${remainingPid})...`);
+    execSync(`taskkill /F /PID ${remainingPid}`, { stdio: 'inherit' });
+  } catch (e) {
+    // Process already exited — safe to continue
+  }
 }
 
 // Use robocopy to overwrite dist files in place — it has native Windows retry/wait logic
@@ -43,4 +89,13 @@ fs.copySync('decorate-angular-cli.js', path.join(dest, 'decorate-angular-cli.js'
 
 process.chdir(dest);
 execSync('npm install', { stdio: 'inherit' });
-execSync('npx prisma generate');
+execSync('npx prisma generate', { stdio: 'inherit' });
+
+if (pm2Processes.length > 0) {
+  for (const proc of pm2Processes) {
+    console.log(`Starting PM2 process "${proc.name}" (id ${proc.pm_id})...`);
+    execSync(`pm2 restart ${proc.pm_id} --update-env`, { stdio: 'inherit' });
+  }
+} else {
+  console.log(`No existing PM2 process found for ${dest}; skipping PM2 restart.`);
+}
