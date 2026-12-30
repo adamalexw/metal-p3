@@ -1,0 +1,65 @@
+<app-nav-toolbar [closeFullWidth]="false">
+  <div class="flex min-w-0 grow items-center gap-3">
+    <h2 class="truncate text-lg font-medium">Release Radar</h2>
+    <span class="hidden text-xs opacity-70 sm:inline">
+      {{ total() }} releases
+      @if (lastSyncedAt(); as synced) {
+        <span>· Last synced {{ synced | date: 'medium' }}</span>
+      }
+    </span>
+    @if (syncing() && syncProgress(); as progress) {
+      <span class="text-xs opacity-80">
+        Syncing page {{ progress.page }} ({{ progress.fetched }}/{{ progress.total }})...
+      </span>
+    }
+  </div>
+
+  <div class="flex items-center gap-1">
+    <button
+      type="button"
+      mat-icon-button
+      matTooltip="Remove albums already owned"
+      aria-label="Remove albums already owned"
+      [disabled]="loading() || syncing()"
+      (click)="removeOwned.emit()"
+    >
+      <mat-icon>playlist_remove</mat-icon>
+    </button>
+
+    <button
+      type="button"
+      mat-icon-button
+      matTooltip="Ignored Genres"
+      aria-label="Ignored Genres"
+      (click)="openIgnoredGenres.emit()"
+    >
+      <mat-icon>filter_list_off</mat-icon>
+    </button>
+
+    <button
+      type="button"
+      mat-icon-button
+      matTooltip="Sync Release Radar"
+      aria-label="Sync Release Radar"
+      [disabled]="syncing()"
+      (click)="sync.emit()"
+    >
+      <mat-icon>sync</mat-icon>
+    </button>
+
+    <button
+      type="button"
+      mat-icon-button
+      matTooltip="Full Sync"
+      aria-label="Full Sync"
+      [disabled]="syncing()"
+      (click)="forceSync.emit()"
+    >
+      <mat-icon>cloud_sync</mat-icon>
+    </button>
+  </div>
+</app-nav-toolbar>
+
+@if (loading() || syncing()) {
+  <mat-progress-bar class="absolute! right-0 bottom-0 left-0 z-10" mode="indeterminate" />
+}

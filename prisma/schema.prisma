@@ -101,3 +101,38 @@ model PlaylistItem {
 
   @@index([PlaylistId])
 }
+
+model ReleaseRadar {
+  ReleaseRadarId  Int       @id @default(autoincrement())
+  Band            String
+  BandUrl         String?
+  Album           String
+  AlbumUrl        String?
+  Type            String
+  Genre           String
+  ReleaseDate     DateTime
+  ReleaseDateText String
+  DateAdded       DateTime?
+  BandKey         String
+  AlbumKey        String
+  Created         DateTime  @default(now())
+
+  @@unique([BandKey, AlbumKey])
+  @@index([ReleaseDate])
+  @@index([BandKey])
+  @@index([Genre])
+  @@index([Type])
+}
+
+model IgnoredGenre {
+  IgnoredGenreId Int      @id @default(autoincrement())
+  Name           String
+  NameKey        String   @unique
+  Created        DateTime @default(now())
+}
+
+model ReleaseRadarSyncState {
+  Id            Int       @id @default(1)
+  LastSyncedAt  DateTime?
+  LastDateAdded DateTime?
+}

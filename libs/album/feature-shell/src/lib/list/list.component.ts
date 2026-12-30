@@ -69,6 +69,14 @@ export class ListComponent implements OnInit {
     { initialValue: this.router.url !== '/' },
   );
 
+  isReleaseRadar = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url.startsWith('/release-radar')),
+    ),
+    { initialValue: this.router.url.startsWith('/release-radar') },
+  );
+
   viewportWidth = toSignal(
     this.viewportRuler.change().pipe(
       debounceTime(150),

@@ -24,6 +24,9 @@
     }
   </mat-menu>
 
+  <button type="button" [routerLink]="['/release-radar']" mat-icon-button matTooltip="Release Radar">
+    <mat-icon>radar</mat-icon>
+  </button>
   <button type="button" class="hidden! md:block!" [disabled]="creatingNew()" (click)="createNew.emit()" mat-icon-button>
     <mat-icon title="files to folders">create_new_folder</mat-icon>
   </button>

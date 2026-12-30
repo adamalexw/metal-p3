@@ -55,6 +55,10 @@
   </cdk-virtual-scroll-viewport>
 }
 
-<footer class="fixed bottom-0 z-20 w-full" [class.w-minusAlbum]="sideNavOpen()">
+<footer
+  class="fixed bottom-0 z-20 w-full"
+  [class.w-minusReleaseRadar]="sideNavOpen() && isReleaseRadar()"
+  [class.w-minusAlbum]="sideNavOpen() && !isReleaseRadar()"
+>
   <app-player />
 </footer>

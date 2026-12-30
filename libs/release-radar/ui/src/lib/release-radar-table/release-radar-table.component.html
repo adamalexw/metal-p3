@@ -1,0 +1,138 @@
+<div class="min-h-0 flex-1 overflow-x-auto overflow-y-auto" (scroll)="onScroll($event)">
+  <mat-table
+    class="min-w-full"
+    [dataSource]="items()"
+    [trackBy]="trackById"
+    matSort
+    [matSortActive]="sortBy()"
+    [matSortDirection]="sortDirection()"
+    matSortDisableClear
+    (matSortChange)="onSortChange($event)"
+  >
+    <ng-container matColumnDef="band">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="min-w-44">Band</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="min-w-44">
+        @if (row.bandUrl) {
+          <a
+            class="truncate hover:underline"
+            [href]="row.bandUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ row.band }}
+          </a>
+        } @else {
+          <span class="truncate">{{ row.band }}</span>
+        }
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="album">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="min-w-48">Album</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="min-w-48">
+        @if (row.albumUrl) {
+          <a
+            class="truncate hover:underline"
+            [href]="row.albumUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ row.album }}
+          </a>
+        } @else {
+          <span class="truncate">{{ row.album }}</span>
+        }
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="type">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="max-w-28 min-w-24">Type</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="max-w-28 min-w-24">{{ row.type }}</mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="genre">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="min-w-48">Genre</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="min-w-48">
+        <span class="truncate" [matTooltip]="row.genre">{{ row.genre }}</span>
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="releaseDate">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="max-w-36 min-w-32">Release Date</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="max-w-36 min-w-32">{{ row.releaseDateText }}</mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="hasBand">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="max-w-32 min-w-28 justify-center">Band in Library</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="max-w-32 min-w-28 justify-center">
+        @if (row.hasBand) {
+          <mat-icon
+            class="text-emerald-400!"
+            matTooltip="Previous album from this band in library"
+          >
+            library_music
+          </mat-icon>
+        }
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="alreadyOwned">
+      <mat-header-cell *matHeaderCellDef mat-sort-header class="max-w-24 min-w-20 justify-center">Owned</mat-header-cell>
+      <mat-cell *matCellDef="let row" class="max-w-24 min-w-20 justify-center">
+        @if (row.alreadyOwned) {
+          <mat-icon
+            class="text-amber-400!"
+            matTooltip="Album already in library"
+          >
+            check_circle
+          </mat-icon>
+        }
+      </mat-cell>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <mat-header-cell *matHeaderCellDef class="max-w-24 min-w-24 justify-end" />
+      <mat-cell *matCellDef="let row" class="max-w-24 min-w-24 justify-end">
+        <a
+          mat-icon-button
+          [href]="getMetalAreaSearchUrl(row)"
+          target="_blank"
+          rel="noopener noreferrer"
+          matTooltip="Search on MetalArea"
+          aria-label="Search on MetalArea"
+        >
+          <mat-icon>search</mat-icon>
+        </a>
+        <button
+          type="button"
+          mat-icon-button
+          aria-label="Release actions"
+          [matMenuTriggerFor]="menu"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #menu="matMenu">
+          <button type="button" mat-menu-item (click)="removeItem.emit(row.id)">
+            <mat-icon>delete</mat-icon>
+            <span>Remove</span>
+          </button>
+        </mat-menu>
+      </mat-cell>
+    </ng-container>
+
+    <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true" />
+    <mat-row *matRowDef="let row; columns: displayedColumns" />
+  </mat-table>
+
+  @if (!loading() && items().length === 0) {
+    <div class="flex items-center justify-center p-8 text-sm opacity-70">
+      No upcoming releases found. Try running a sync from the toolbar.
+    </div>
+  }
+
+  @if (loadingMore()) {
+    <div class="flex items-center justify-center p-4">
+      <mat-spinner diameter="28" />
+    </div>
+  }
+</div>

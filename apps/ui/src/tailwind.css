@@ -8,6 +8,14 @@
   width: calc(100vw - 1130px);
 }
 
+@utility w-releaseRadar {
+  width: min(1400px, 95vw);
+}
+
+@utility w-minusReleaseRadar {
+  width: max(0px, calc(100vw - min(1400px, 95vw)));
+}
+
 @utility bg-background {
   background-color: var(--mat-sys-background);
 }

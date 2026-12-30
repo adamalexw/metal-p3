@@ -1,0 +1,79 @@
+<app-nav-toolbar [closeFullWidth]="false" [showClose]="!inDialog()">
+  <h2 class="grow text-lg font-medium">Ignored Genres</h2>
+  @if (inDialog()) {
+    <button type="button" mat-icon-button aria-label="Close" (click)="closeDialog.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+</app-nav-toolbar>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="flex flex-col gap-4 p-4">
+  <p class="text-sm opacity-75">
+    Releases whose genre matches any of the entries below (exact match, case-insensitive) are hidden from Release Radar and skipped during sync.
+  </p>
+
+  <form class="flex items-center gap-2" (ngSubmit)="onAdd()">
+    <mat-form-field class="grow">
+      <mat-label>Genre to ignore</mat-label>
+      <input
+        matInput
+        name="newGenre"
+        placeholder="e.g. Metalcore"
+        [ngModel]="newGenre()"
+        (ngModelChange)="newGenre.set($event)"
+      />
+    </mat-form-field>
+    <button type="submit" mat-flat-button [disabled]="!newGenre().trim()">
+      <mat-icon>add</mat-icon>
+      <span>Add</span>
+    </button>
+  </form>
+</div>
+
+<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+  @if (genres().length === 0 && !loading()) {
+    <div class="p-6 text-center text-sm opacity-70">No ignored genres configured.</div>
+  } @else {
+    <mat-list>
+      @for (genre of genres(); track genre.id) {
+        <mat-list-item class="h-auto! min-h-14 py-1">
+          @if (editingId() === genre.id) {
+            <div class="flex w-full items-center gap-2">
+              <mat-form-field class="grow">
+                <input
+                  matInput
+                  [ngModel]="editingName()"
+                  (ngModelChange)="editingName.set($event)"
+                  (keyup.enter)="onSaveEdit(genre.id)"
+                  (keyup.escape)="onCancelEdit()"
+                />
+              </mat-form-field>
+              <button type="button" mat-icon-button matTooltip="Save" aria-label="Save genre" (click)="onSaveEdit(genre.id)">
+                <mat-icon>check</mat-icon>
+              </button>
+              <button type="button" mat-icon-button matTooltip="Cancel" aria-label="Cancel edit" (click)="onCancelEdit()">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          } @else {
+            <div class="flex w-full items-center justify-between gap-2">
+              <span class="truncate">{{ genre.name }}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" mat-icon-button matTooltip="Edit" aria-label="Edit genre" (click)="onStartEdit(genre)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button type="button" mat-icon-button matTooltip="Delete" aria-label="Delete genre" (click)="deleteGenre.emit(genre.id)">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          }
+        </mat-list-item>
+      }
+    </mat-list>
+  }
+</div>
