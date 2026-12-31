@@ -197,8 +197,12 @@ export class AlbumShellComponent {
   }
 
   onRefreshAlbum() {
-    this.coverStore.getCover({ id: this.id(), folder: this.album()?.folder ?? '' });
+    const folder = this.album()?.folder ?? '';
+    this.coverStore.getCover({ id: this.id(), folder });
     this.albumStore.getAlbum(this.id());
+    if (folder) {
+      this.albumStore.getExtraFiles({ id: this.id(), folder });
+    }
   }
 
   onRefreshTracks(folder: string) {

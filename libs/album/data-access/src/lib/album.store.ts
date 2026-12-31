@@ -115,6 +115,21 @@ export const AlbumStore = signalStore(
         ),
       ),
 
+      getExtraFiles: rxMethod<{ id: number; folder: string }>(
+        pipe(
+          mergeMap(({ id, folder }) =>
+            service.getExtraFiles(folder).pipe(
+              map((extraFiles) => patchState(store, updateEntity({ id, changes: { extraFiles } }))),
+              catchError((error) => {
+                notificationService.showError(`${folder}: ${errorService.getError(error)}`, 'Extra Files');
+                patchState(store, updateEntity({ id, changes: { extraFiles: false } }));
+                return of();
+              }),
+            ),
+          ),
+        ),
+      ),
+
       addNewAlbum: rxMethod<string>(
         pipe(
           concatMap((folder) =>
@@ -346,6 +361,9 @@ export const AlbumStore = signalStore(
     onInit(store) {
       const coverStore = inject(CoverStore);
 
+      let previousExtraFilesId: number | undefined;
+      let previousExtraFilesFolder: string | undefined;
+
       effect(() => {
         const albumId = store.selectedAlbumId?.();
         if (albumId) {
@@ -356,7 +374,15 @@ export const AlbumStore = signalStore(
             if (!album.cover && !coverStore.entityMap()[albumId]?.cover && !coverStore.entityMap()[albumId]?.loading) {
               coverStore.getCover({ id: albumId, folder: album.folder });
             }
+            if (previousExtraFilesId !== album.id || previousExtraFilesFolder !== album.folder) {
+              previousExtraFilesId = album.id;
+              previousExtraFilesFolder = album.folder;
+              store.getExtraFiles({ id: album.id, folder: album.folder });
+            }
           }
+        } else {
+          previousExtraFilesId = undefined;
+          previousExtraFilesFolder = undefined;
         }
       });
     },

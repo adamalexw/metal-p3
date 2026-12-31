@@ -46,6 +46,23 @@ describe('FileSystemService.hasExtraFiles', () => {
     rmSync(albumPath, { recursive: true, force: true });
     expect(service.hasExtraFiles(basePath, folder)).toBe(false);
   });
+
+  it('hasExtraFilesAsync matches sync behavior without blocking', async () => {
+    writeFileSync(join(albumPath, '01 - Track.mp3'), '');
+    writeFileSync(join(albumPath, 'cover.jpg'), '');
+    expect(await service.hasExtraFilesAsync(basePath, folder)).toBe(false);
+
+    writeFileSync(join(albumPath, 'notes.txt'), 'hi');
+    expect(await service.hasExtraFilesAsync(basePath, folder)).toBe(true);
+
+    rmSync(albumPath, { recursive: true, force: true });
+    expect(await service.hasExtraFilesAsync(basePath, folder)).toBe(false);
+  });
+
+  it('getFoldersAsync returns only subdirectories', async () => {
+    writeFileSync(join(basePath, 'stray-file.txt'), 'hi');
+    expect(await service.getFoldersAsync(basePath)).toEqual([folder]);
+  });
 });
 
 describe('FileSystemService.renameWithRetry', () => {

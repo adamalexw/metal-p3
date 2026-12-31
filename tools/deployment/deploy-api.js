@@ -5,6 +5,17 @@ const { execSync, spawnSync } = require('child_process');
 
 const dest = 'c:\\metal-p3\\api';
 const normalizedDest = path.resolve(dest).toLowerCase();
+const nodeExecutable = fs.realpathSync(process.execPath);
+const normalizedNodeExecutable = path.resolve(nodeExecutable).toLowerCase();
+
+function resolveInterpreter(interpreter) {
+  if (!interpreter) return '';
+  try {
+    return path.resolve(fs.realpathSync(interpreter)).toLowerCase();
+  } catch (e) {
+    return interpreter.toLowerCase();
+  }
+}
 
 function getPort3333Pid() {
   try {
@@ -87,16 +98,33 @@ fs.copySync('package.json', path.join(dest, 'package.json'));
 fs.copySync('package-lock.json', path.join(dest, 'package-lock.json')); // Fixed typo in filename as well
 fs.copySync('decorate-angular-cli.js', path.join(dest, 'decorate-angular-cli.js'));
 
+console.log(`Deploying API using Node ${process.version} (${nodeExecutable})...`);
+
 process.chdir(dest);
 execSync('npm install', { stdio: 'inherit' });
+execSync('npm rebuild better-sqlite3', { stdio: 'inherit' });
 execSync('npx prisma db push', { stdio: 'inherit' });
 execSync('npx prisma generate', { stdio: 'inherit' });
 
 if (pm2Processes.length > 0) {
   for (const proc of pm2Processes) {
-    console.log(`Starting PM2 process "${proc.name}" (id ${proc.pm_id})...`);
-    execSync(`pm2 restart ${proc.pm_id} --update-env`, { stdio: 'inherit' });
+    const currentInterpreter = resolveInterpreter(proc.pm2_env?.exec_interpreter);
+    if (currentInterpreter !== normalizedNodeExecutable) {
+      const scriptPath = proc.pm2_env?.pm_exec_path || path.join(dest, 'main.js');
+      console.log(
+        `Recreating PM2 process "${proc.name}" (id ${proc.pm_id}) with interpreter ${nodeExecutable} (was ${proc.pm2_env?.exec_interpreter || 'default'})...`
+      );
+      execSync(`pm2 delete ${proc.pm_id}`, { stdio: 'inherit' });
+      execSync(
+        `pm2 start "${scriptPath}" --name "${proc.name}" --cwd "${dest}" --interpreter "${nodeExecutable}"`,
+        { stdio: 'inherit' }
+      );
+    } else {
+      console.log(`Starting PM2 process "${proc.name}" (id ${proc.pm_id})...`);
+      execSync(`pm2 restart ${proc.pm_id} --update-env`, { stdio: 'inherit' });
+    }
   }
+  execSync('pm2 save', { stdio: 'inherit' });
 } else {
   console.log(`No existing PM2 process found for ${dest}; skipping PM2 restart.`);
 }

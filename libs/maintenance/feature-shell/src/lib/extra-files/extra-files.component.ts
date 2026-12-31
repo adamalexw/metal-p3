@@ -4,7 +4,7 @@ import { AlbumService } from '@metal-p3/album/data-access';
 import { BASE_PATH } from '@metal-p3/album/domain';
 import { FileSystemMaintenanceService } from '@metal-p3/maintenance/data-access';
 import { ExtraFilesComponent, ExtraFilesToolbarComponent } from '@metal-p3/maintenance/ui';
-import { concatMap, tap } from 'rxjs';
+import { bufferTime, filter, tap } from 'rxjs';
 
 @Component({
   imports: [ExtraFilesToolbarComponent, ExtraFilesComponent],
@@ -21,42 +21,47 @@ export class ExtraFilesShellComponent implements OnInit {
   extraFiles = signal<string[]>([]);
   running = signal<boolean>(true);
 
-  ngOnInit(): void {
-    this.service.getExtraFiles().subscribe();
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.running()) {
+        this.service.cancelExtraFiles().subscribe();
+      }
+    });
+  }
 
+  ngOnInit(): void {
     this.updateProgress();
+    this.service.getExtraFiles().subscribe();
   }
 
   updateProgress() {
     this.service
       .extraFilesUpdate()
       .pipe(
-        tap((folder: string) => {
-          this.extraFiles.update(files => [...files, folder]);
+        bufferTime(100),
+        filter((folders) => folders.length > 0),
+        tap((folders: string[]) => {
+          this.extraFiles.update((files) => [...files, ...folders]);
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
 
-    this.onComplete();
+    this.service
+      .extraFilesComplete()
+      .pipe(
+        tap(() => this.running.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
   }
 
   onOpenFolder(folder: string) {
     this.albumService.openFolder(`${this.basePath}/${folder}`).subscribe();
   }
 
-  onComplete() {
-    this.service
-      .extraFilesComplete()
-      .pipe(
-        tap(() => this.running.set(false)),
-        concatMap(() => this.service.cancelExtraFiles()),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe();
-  }
-
   onStop() {
-    this.onComplete();
+    this.running.set(false);
+    this.service.cancelExtraFiles().subscribe();
   }
 }

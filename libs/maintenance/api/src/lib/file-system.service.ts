@@ -1,15 +1,16 @@
 import { BASE_PATH_TOKEN } from '@metal-p3/api-interfaces';
 import { DbService } from '@metal-p3/shared/database';
 import { FileSystemService } from '@metal-p3/shared/file-system';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { difference } from 'lodash';
 import { join } from 'path';
-import { asyncScheduler, filter, finalize, from, map, Observable, observeOn, Subject, takeUntil, tap } from 'rxjs';
+import { from, map, Observable } from 'rxjs';
 import { MaintenanceGateway } from './maintenance-gateway.service';
 
 @Injectable()
 export class FileSystemMaintenanceService {
-  notifier = new Subject<void>();
+  private readonly logger = new Logger(FileSystemMaintenanceService.name);
+  private extraFilesAbortController?: AbortController;
 
   constructor(
     private readonly dbService: DbService,
@@ -49,23 +50,61 @@ export class FileSystemMaintenanceService {
   }
 
   extraFiles() {
-    this.notifier = new Subject();
+    this.extraFilesAbortController?.abort();
 
-    const folders = this.fileSystemService.getFolders(this.basePath);
+    const controller = new AbortController();
+    this.extraFilesAbortController = controller;
 
-    from(folders)
-      .pipe(
-        observeOn(asyncScheduler),
-        takeUntil(this.notifier),
-        filter((folder) => this.fileSystemService.hasExtraFiles(this.basePath, folder)),
-        tap((folder) => this.maintenanceGateway.extraFiles(folder)),
-        finalize(() => this.maintenanceGateway.extraFilesComplete()),
-      )
-      .subscribe();
+    void this.scanExtraFiles(controller);
   }
 
   cancelExtraFiles(): void {
-    this.notifier.next();
-    this.notifier.complete();
+    if (this.extraFilesAbortController) {
+      this.extraFilesAbortController.abort();
+      this.extraFilesAbortController = undefined;
+      this.maintenanceGateway.extraFilesComplete();
+    }
+  }
+
+  private async scanExtraFiles(controller: AbortController): Promise<void> {
+    const { signal } = controller;
+    const batchSize = 8;
+
+    try {
+      const folders = await this.fileSystemService.getFoldersAsync(this.basePath);
+
+      for (let i = 0; i < folders.length; i += batchSize) {
+        if (signal.aborted) {
+          return;
+        }
+
+        const batch = folders.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(async (folder) => ({
+            folder,
+            hasExtra: await this.fileSystemService.hasExtraFilesAsync(this.basePath, folder),
+          })),
+        );
+
+        if (signal.aborted) {
+          return;
+        }
+
+        for (const { folder, hasExtra } of results) {
+          if (hasExtra) {
+            this.maintenanceGateway.extraFiles(folder);
+          }
+        }
+
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      }
+    } catch (error) {
+      this.logger.error('Failed to scan for extra files', error);
+    } finally {
+      if (this.extraFilesAbortController === controller) {
+        this.extraFilesAbortController = undefined;
+        this.maintenanceGateway.extraFilesComplete();
+      }
+    }
   }
 }

@@ -12,7 +12,7 @@
     <mat-icon title="rename folder">source</mat-icon>
   </button>
   <button type="button" class="hidden! lg:block!" [matBadgeHidden]="!extraFiles()" (click)="openFolder.emit()" mat-icon-button matBadge="!" matBadgeColor="warn">
-    <mat-icon title="open folder">folder()</mat-icon>
+    <mat-icon title="open folder">folder</mat-icon>
   </button>
   <button type="button" [disabled]="trackTransferring() || !transferEnabled()" (click)="transfer.emit()" mat-icon-button>
     <mat-icon title="transfer">adb</mat-icon>

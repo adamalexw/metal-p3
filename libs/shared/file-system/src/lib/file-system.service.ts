@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { exec } from 'child_process';
 import { chmodSync, existsSync, lstatSync, readdirSync, renameSync, rmdirSync, rmSync, statSync, unlinkSync } from 'fs';
+import { readdir } from 'fs/promises';
 import { basename, dirname, extname, join } from 'path';
 
 export const SUPPORTED_AUDIO_EXTENSIONS = ['.mp3', '.flac'] as const;
@@ -22,6 +23,15 @@ export class FileSystemService {
     }
 
     throw new BadRequestException("Folder doesn't exist", `${folder} doesn't exist`);
+  }
+
+  async getFoldersAsync(folder: string): Promise<string[]> {
+    try {
+      const entries = await readdir(folder, { withFileTypes: true });
+      return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    } catch {
+      throw new BadRequestException("Folder doesn't exist", `${folder} doesn't exist`);
+    }
   }
 
   getFiles(folder: string): string[] {
@@ -195,19 +205,31 @@ export class FileSystemService {
   }
 
   hasExtraFiles(basePath: string, folder: string): boolean {
-    const coverPattern = /^cover\.jpe?g$/i;
-    const coverExt = /\.jpe?g$/i;
     const fullPath = join(basePath, folder);
     if (!existsSync(fullPath)) return false;
-    return this.getFiles(fullPath).some((file) => {
-      const ext = extname(file).toLowerCase();
-      if (isAudioFile(file)) return false;
-      if (ext === '.lrc') return false;
-      if (coverPattern.test(file)) return false;
-      // Treat non-ASCII jpeg filenames (e.g. Сover.jpg with Cyrillic С) as cover variants, not extra files
-      // eslint-disable-next-line no-control-regex
-      if (/[^\x00-\x7F]/.test(file) && coverExt.test(file)) return false;
-      return true;
-    });
+    return this.getFiles(fullPath).some((file) => this.isExtraFile(file));
+  }
+
+  async hasExtraFilesAsync(basePath: string, folder: string): Promise<boolean> {
+    const fullPath = join(basePath, folder);
+    try {
+      const files = await readdir(fullPath);
+      return files.some((file) => this.isExtraFile(file));
+    } catch {
+      return false;
+    }
+  }
+
+  private isExtraFile(file: string): boolean {
+    const coverPattern = /^cover\.jpe?g$/i;
+    const coverExt = /\.jpe?g$/i;
+    const ext = extname(file).toLowerCase();
+    if (isAudioFile(file)) return false;
+    if (ext === '.lrc') return false;
+    if (coverPattern.test(file)) return false;
+    // Treat non-ASCII jpeg filenames (e.g. Сover.jpg with Cyrillic С) as cover variants, not extra files
+    // eslint-disable-next-line no-control-regex
+    if (/[^\x00-\x7F]/.test(file) && coverExt.test(file)) return false;
+    return true;
   }
 }
