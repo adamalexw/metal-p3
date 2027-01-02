@@ -1,27 +1,27 @@
 @if (deviceConnected()) {
   <div class="mb-4 flex items-center gap-1.5 text-sm text-emerald-400">
-    <mat-icon>check_circle</mat-icon>
+    <mat-icon svgIcon="circle-check" />
     Phone connected — ready to transfer.
   </div>
 } @else if (isTailscale()) {
   <div class="mb-4 flex items-center gap-1.5 text-sm text-emerald-400">
-    <mat-icon>vpn_lock</mat-icon>
+    <mat-icon svgIcon="globe-lock" />
     Connected via Tailscale — transfers queue for sync in the mobile app (or enter an ADB port below to push directly).
   </div>
 } @else if (isWifi() === false) {
   <div class="mb-4 flex items-center justify-between gap-2 text-sm text-red-500">
     <span class="flex items-center gap-1">
-      <mat-icon>wifi_off</mat-icon>
+      <mat-icon svgIcon="wifi-off" />
       Not connected via WiFi — phone connection may fail.
     </span>
     <button type="button" matButton="tonal" [disabled]="connectingWifi()" (click)="connectWifi()">
-      <mat-icon>wifi</mat-icon>
+      <mat-icon svgIcon="wifi" />
       {{ connectingWifi() ? 'Connecting…' : 'Connect WiFi' }}
     </button>
   </div>
 } @else if (isWifi() === true && !deviceConnected()) {
   <div class="mb-4 flex items-center gap-1.5 text-sm opacity-75">
-    <mat-icon>phonelink_off</mat-icon>
+    <mat-icon svgIcon="monitor-off" />
     No phone connected — enter wireless debugging port &amp; code to pair, or port to connect.
   </div>
 }
@@ -29,7 +29,7 @@
 @if (queueCount() > 0) {
   <div class="mb-4 flex items-center justify-between gap-2 text-sm text-amber-300">
     <span class="flex items-center gap-1.5">
-      <mat-icon>cloud_download</mat-icon>
+      <mat-icon svgIcon="cloud-download" />
       {{ queueCount() }} {{ queueCount() === 1 ? 'item' : 'items' }} queued for mobile sync
     </span>
     <button type="button" matButton="tonal" [disabled]="clearingQueue()" (click)="clearQueue()">

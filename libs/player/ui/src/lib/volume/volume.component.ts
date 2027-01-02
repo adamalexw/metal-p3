@@ -17,7 +17,7 @@ export class VolumeComponent {
   gain = 1;
   restoreGain = 1;
   muted = false;
-  muteIcon: 'volume_off' | 'volume_mute' = 'volume_mute';
+  muteIcon: 'volume-x' | 'volume-2' = 'volume-2';
 
   onVolumeChange(value: number | null) {
     if (value) {
@@ -31,14 +31,14 @@ export class VolumeComponent {
     if (this.gain > 0) {
       this.muted = true;
       this.gain = 0;
-      this.muteIcon = 'volume_off';
+      this.muteIcon = 'volume-x';
       this.mute.emit();
       return;
     }
 
     this.muted = false;
     this.gain = this.restoreGain;
-    this.muteIcon = 'volume_mute';
+    this.muteIcon = 'volume-2';
     this.volume.emit(this.gain);
   }
 }

@@ -2,7 +2,7 @@
   <h2 class="grow text-lg font-medium">Ignored Genres</h2>
   @if (inDialog()) {
     <button type="button" mat-icon-button aria-label="Close" (click)="closeDialog.emit()">
-      <mat-icon>close</mat-icon>
+      <mat-icon svgIcon="x" />
     </button>
   }
 </app-nav-toolbar>
@@ -28,7 +28,7 @@
       />
     </mat-form-field>
     <button type="submit" mat-flat-button [disabled]="!newGenre().trim()">
-      <mat-icon>add</mat-icon>
+      <mat-icon svgIcon="plus" />
       <span>Add</span>
     </button>
   </form>
@@ -53,10 +53,10 @@
                 />
               </mat-form-field>
               <button type="button" mat-icon-button matTooltip="Save" aria-label="Save genre" (click)="onSaveEdit(genre.id)">
-                <mat-icon>check</mat-icon>
+                <mat-icon svgIcon="check" />
               </button>
               <button type="button" mat-icon-button matTooltip="Cancel" aria-label="Cancel edit" (click)="onCancelEdit()">
-                <mat-icon>close</mat-icon>
+                <mat-icon svgIcon="x" />
               </button>
             </div>
           } @else {
@@ -64,10 +64,10 @@
               <span class="truncate">{{ genre.name }}</span>
               <div class="flex items-center gap-1">
                 <button type="button" mat-icon-button matTooltip="Edit" aria-label="Edit genre" (click)="onStartEdit(genre)">
-                  <mat-icon>edit</mat-icon>
+                  <mat-icon svgIcon="pencil" />
                 </button>
                 <button type="button" mat-icon-button matTooltip="Delete" aria-label="Delete genre" (click)="deleteGenre.emit(genre.id)">
-                  <mat-icon>delete</mat-icon>
+                  <mat-icon svgIcon="trash-2" />
                 </button>
               </div>
             </div>

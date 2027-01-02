@@ -8,27 +8,27 @@
 
 <mat-toolbar class="pl-0! bg-transparent!">
   <button type="button" (click)="trackNumbers.emit()" mat-icon-button title="Track Numbers">
-    <mat-icon title="track numbers">tag</mat-icon>
+    <mat-icon title="track numbers" svgIcon="hash" />
   </button>
   <button type="button" [disabled]="trackRenaming()" (click)="renameTracks.emit()" mat-icon-button title="Rename">
-    <mat-icon title="rename tracks">drive_file_rename_outline</mat-icon>
+    <mat-icon title="rename tracks" svgIcon="file-pen" />
   </button>
   @if (enableMaActions()) {
     <button type="button" [disabled]="gettingMaTracks()" (click)="maTracks.emit()" mat-icon-button title="MA Track Names">
-      <mat-icon title="ma tracks">format_list_numbered</mat-icon>
+      <mat-icon title="ma tracks" svgIcon="list-ordered" />
     </button>
   }
   <button type="button" [disabled]="lyricsLoading()" (click)="lyrics.emit()" mat-icon-button title="Lyrics">
-    <mat-icon title="lyrics">article</mat-icon>
+    <mat-icon title="lyrics" svgIcon="captions" />
   </button>
   <button type="button" (click)="refreshTracks.emit()" mat-icon-button title="Refresh Tracks">
-    <mat-icon title="refresh">refresh</mat-icon>
+    <mat-icon title="refresh" svgIcon="refresh-cw" />
   </button>
   <button type="button" (click)="playAlbum.emit()" mat-icon-button title="Play Album">
-    <mat-icon title="play">play_arrow</mat-icon>
+    <mat-icon title="play" svgIcon="play" />
   </button>
   <button type="button" (click)="addAlbumToPlaylist.emit()" mat-icon-button title="Add To Playlist">
-    <mat-icon title="add to playlist">playlist_add</mat-icon>
+    <mat-icon title="add to playlist" svgIcon="list-plus" />
   </button>
 
   @if (albumDuration()) {
@@ -40,5 +40,5 @@
 
 <ng-template #duration>
   <span class="ml-1 text-primary">{{ albumDuration() | time }}</span>
-  <mat-icon class="text-primary">timer</mat-icon>
+  <mat-icon class="text-primary" svgIcon="timer" />
 </ng-template>

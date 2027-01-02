@@ -22,7 +22,7 @@ export class PlayerControlsComponent {
   readonly currentIndex = input(-1);
   readonly playlistSize = input(0);
   readonly elapsedTime = input(0);
-  readonly toggleIcon = input<'expand_more' | 'expand_less'>('expand_more');
+  readonly toggleIcon = input<'chevron-down' | 'chevron-up'>('chevron-down');
   readonly gain = input(1);
 
   readonly previous = output<void>();

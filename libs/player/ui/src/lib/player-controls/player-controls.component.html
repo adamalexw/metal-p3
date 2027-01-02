@@ -136,7 +136,7 @@
     <div class="absolute right-2 flex">
       <app-volume class="hidden lg:block" (volume)="volume.emit($event)" (mute)="mute.emit()" />
       <button type="button" class="ml-4 self-center leading-none" (click)="toggleView.emit()" mat-icon-button>
-        <mat-icon mat-list-icon>{{ toggleIcon() }}</mat-icon>
+        <mat-icon mat-list-icon [svgIcon]="toggleIcon()" />
       </button>
     </div>
   </mat-toolbar-row>
@@ -156,20 +156,20 @@
 
 <ng-template #controlsTemplate>
   <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="onPrevious()" mat-icon-button>
-    <mat-icon [class]="footerMode() ? '' : 'size-12! text-[48px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>skip_previous</mat-icon>
+    <mat-icon [class]="footerMode() ? '' : 'size-12! lg:size-6!'" mat-list-icon svgIcon="skip-back" />
   </button>
   @if (!currentItem()?.playing) {
     <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="playItem.emit()" mat-icon-button>
-      <mat-icon [class]="footerMode() ? '' : 'size-16! text-[64px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>play_arrow</mat-icon>
+      <mat-icon [class]="footerMode() ? '' : 'size-16! lg:size-6!'" mat-list-icon svgIcon="play" />
     </button>
   }
   @if (currentItem()?.playing) {
     <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none lg:p-0'" (click)="pauseItem.emit()" mat-icon-button>
-      <mat-icon [class]="footerMode() ? '' : 'size-16! text-[64px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>pause</mat-icon>
+      <mat-icon [class]="footerMode() ? '' : 'size-16! lg:size-6!'" mat-list-icon svgIcon="pause" />
     </button>
   }
   <button type="button" [class]="footerMode() ? 'leading-none' : 'flex items-center justify-center p-2 leading-none disabled:opacity-40 lg:p-0'" [disabled]="isLastItemPlaying()" (click)="next.emit()" mat-icon-button>
-    <mat-icon [class]="footerMode() ? '' : 'size-12! text-[48px]! leading-none! lg:size-6! lg:text-[24px]!'" mat-list-icon>skip_next</mat-icon>
+    <mat-icon [class]="footerMode() ? '' : 'size-12! lg:size-6!'" mat-list-icon svgIcon="skip-forward" />
   </button>
 </ng-template>
 

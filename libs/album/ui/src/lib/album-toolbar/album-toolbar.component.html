@@ -1,27 +1,27 @@
 <app-nav-toolbar class="shadow-drawer relative z-10 block" [closeFullWidth]="false" [transparent]="true">
   <button type="button" [disabled]="saving()" (click)="save.emit()" mat-icon-button>
-    <mat-icon title="save">save</mat-icon>
+    <mat-icon title="save" svgIcon="save" />
   </button>
   <button type="button" (click)="imageSearch.emit()" mat-icon-button>
-    <mat-icon title="cover search">image_search</mat-icon>
+    <mat-icon title="cover search" svgIcon="image" />
   </button>
   <button type="button" [disabled]="findingUrl()" (click)="findUrl.emit()" mat-icon-button>
-    <mat-icon title="ma search">pageview</mat-icon>
+    <mat-icon title="ma search" svgIcon="file-search" />
   </button>
   <button type="button" [disabled]="renamingFolder()" (click)="renameFolder.emit()" mat-icon-button>
-    <mat-icon title="rename folder">source</mat-icon>
+    <mat-icon title="rename folder" svgIcon="folder-pen" />
   </button>
   <button type="button" class="hidden! lg:block!" [matBadgeHidden]="!extraFiles()" (click)="openFolder.emit()" mat-icon-button matBadge="!" matBadgeColor="warn">
-    <mat-icon title="open folder">folder</mat-icon>
+    <mat-icon title="open folder" svgIcon="folder" />
   </button>
   <button type="button" [disabled]="trackTransferring() || !transferEnabled()" (click)="transfer.emit()" mat-icon-button>
-    <mat-icon title="transfer">adb</mat-icon>
+    <mat-icon title="transfer" svgIcon="smartphone" />
   </button>
   <button type="button" (click)="refresh.emit()" itemName="refresh" mat-icon-button>
-    <mat-icon title="refresh">refresh</mat-icon>
+    <mat-icon title="refresh" svgIcon="refresh-cw" />
   </button>
   <button type="button" (confirmResult)="onDelete($event)" itemName="album" mat-icon-button appConfirmDelete>
-    <mat-icon title="delete">delete</mat-icon>
+    <mat-icon title="delete" svgIcon="trash-2" />
   </button>
   <div class="hidden grow flex-row-reverse lg:flex">
     <app-album-header [folder]="folder()" />

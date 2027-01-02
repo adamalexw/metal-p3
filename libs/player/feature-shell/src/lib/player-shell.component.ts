@@ -40,14 +40,10 @@ export class PlayerShellComponent {
 
   divClass = computed(() => {
     const base = 'relative isolate';
-    return this.playerStore.footerMode()
-      ? `${base} max-h-[64px]`
-      : `${base} flex h-dvh flex-col overflow-hidden lg:h-auto lg:max-h-[calc(100vh-64px)] lg:translate-y-0`;
+    return this.playerStore.footerMode() ? `${base} max-h-[64px]` : `${base} flex h-dvh flex-col overflow-hidden lg:h-auto lg:max-h-[calc(100vh-64px)] lg:translate-y-0`;
   });
   subDivClass = computed(() =>
-    this.playerStore.footerMode()
-      ? ''
-      : 'flex-1 min-h-0 flex-col items-center justify-between px-6 pt-2 pb-1 lg:flex-none lg:flex-row lg:items-stretch lg:justify-start lg:p-0',
+    this.playerStore.footerMode() ? '' : 'flex-1 min-h-0 flex-col items-center justify-between px-6 pt-2 pb-1 lg:flex-none lg:flex-row lg:items-stretch lg:justify-start lg:p-0',
   );
   toggleIcon = computed(() => (this.playerStore.footerMode() ? 'expand_less' : 'expand_more'));
   coverSize = computed(() =>
@@ -312,10 +308,7 @@ export class PlayerShellComponent {
     this.preloadTrack(nextItem);
   }
 
-  private loadAndPlayTrack(
-    item: PlaylistItem,
-    options?: { startTime?: number; autoPlay?: boolean; allowGestureFallback?: boolean },
-  ): void {
+  private loadAndPlayTrack(item: PlaylistItem, options?: { startTime?: number; autoPlay?: boolean; allowGestureFallback?: boolean }): void {
     this.clearRecoveryTimers();
     this.clearAutoplayGestureListeners();
     this.recoveryAttempts = 0;
@@ -407,8 +400,7 @@ export class PlayerShellComponent {
           this.preloadingTrackId = undefined;
         }
 
-        const stillActiveOrNext =
-          this.playerStore.activeTrack() === item.id || this.playerStore.nextPlaylistItem()?.id === item.id;
+        const stillActiveOrNext = this.playerStore.activeTrack() === item.id || this.playerStore.nextPlaylistItem()?.id === item.id;
         const exists = Boolean(this.playerStore.entityMap()[item.id]);
 
         if (!exists || !stillActiveOrNext) {
@@ -743,8 +735,7 @@ export class PlayerShellComponent {
 
     const activeItem = this.playerStore.activePlaylistItem();
     const audioEl = this.audioElement;
-    const currentTime =
-      overrideCurrentTime ?? (this.isRecovering ? this.lastKnownTime : Math.max(audioEl.currentTime || 0, this.lastKnownTime));
+    const currentTime = overrideCurrentTime ?? (this.isRecovering ? this.lastKnownTime : Math.max(audioEl.currentTime || 0, this.lastKnownTime));
 
     this.persistence.save({
       playlist,

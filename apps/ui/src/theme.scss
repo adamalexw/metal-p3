@@ -81,6 +81,11 @@ html {
   color: var(--theme-gold) !important;
 }
 
+.mat-icon svg {
+  stroke-width: 2.25;
+  stroke-linecap: square;
+}
+
 .mat-mdc-unelevated-button .mat-icon {
   --mat-icon-color: currentColor !important;
   color: currentColor !important;

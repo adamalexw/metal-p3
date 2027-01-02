@@ -63,7 +63,7 @@
                   {{ element.syncedLyricsStatus === 'error' ? 'Sync failed' : 'No synced' }}
                 </span>
                 <button type="button" aria-label="Retry synced lyrics" title="Retry synced lyrics" (click)="retryLyrics.emit(element.id)" mat-icon-button>
-                  <mat-icon>refresh</mat-icon>
+                  <mat-icon svgIcon="refresh-cw" />
                 </button>
               }
             </div>
@@ -120,7 +120,7 @@
             {{ element.syncedLyricsStatus === 'error' ? 'Sync failed' : 'No synced' }}
           </span>
           <button type="button" aria-label="Retry synced lyrics" title="Retry synced lyrics" (click)="retryLyrics.emit(element.id)" mat-icon-button>
-            <mat-icon>refresh</mat-icon>
+            <mat-icon svgIcon="refresh-cw" />
           </button>
         }
       </mat-cell>

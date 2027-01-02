@@ -69,9 +69,8 @@
           <mat-icon
             class="text-emerald-400!"
             matTooltip="Previous album from this band in library"
-          >
-            library_music
-          </mat-icon>
+            svgIcon="library"
+          />
         }
       </mat-cell>
     </ng-container>
@@ -83,9 +82,8 @@
           <mat-icon
             class="text-amber-400!"
             matTooltip="Album already in library"
-          >
-            check_circle
-          </mat-icon>
+            svgIcon="circle-check"
+          />
         }
       </mat-cell>
     </ng-container>
@@ -101,7 +99,7 @@
           matTooltip="Search on MetalArea"
           aria-label="Search on MetalArea"
         >
-          <mat-icon>search</mat-icon>
+          <mat-icon svgIcon="search" />
         </a>
         <button
           type="button"
@@ -109,11 +107,11 @@
           aria-label="Release actions"
           [matMenuTriggerFor]="menu"
         >
-          <mat-icon>more_vert</mat-icon>
+          <mat-icon svgIcon="ellipsis-vertical" />
         </button>
         <mat-menu #menu="matMenu">
           <button type="button" mat-menu-item (click)="removeItem.emit(row.id)">
-            <mat-icon>delete</mat-icon>
+            <mat-icon svgIcon="trash-2" />
             <span>Remove</span>
           </button>
         </mat-menu>

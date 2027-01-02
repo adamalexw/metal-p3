@@ -9,7 +9,7 @@
     <mat-label>Band</mat-label>
     <input [formField]="field().artist" matInput appTitleCase />
     <button type="button" [attr.aria-label]="'Identify band'" (click)="identifyBand.emit()" mat-icon-button matSuffix>
-      <mat-icon>manage_search</mat-icon>
+      <mat-icon svgIcon="text-search" />
     </button>
   </mat-form-field>
 
@@ -23,7 +23,7 @@
     <input [formField]="field().genre" matInput />
     @if (artistUrl) {
       <button type="button" [attr.aria-label]="'Get country'" (click)="getBandProps(artistUrl)" mat-icon-button matSuffix>
-        <mat-icon>music_note</mat-icon>
+        <mat-icon svgIcon="music" />
       </button>
     }
   </mat-form-field>
@@ -37,10 +37,10 @@
         <span [class]="'fi fi-' + flagCode" [title]="country"></span>
       </span>
     } @else if (country.toLowerCase() === 'international') {
-      <mat-icon class="text-sm" matSuffix title="International">language</mat-icon>
+      <mat-icon matSuffix title="International" svgIcon="globe" />
     } @else if (artistUrl) {
       <button type="button" [attr.aria-label]="'Get country'" (click)="getBandProps(artistUrl)" mat-icon-button matSuffix>
-        <mat-icon>flag</mat-icon>
+        <mat-icon svgIcon="flag" />
       </button>
     }
   </mat-form-field>
@@ -51,7 +51,7 @@
       <input type="url" [formField]="field().albumUrl" matInput />
       @if (albumUrl) {
         <button type="button" [attr.aria-label]="'View album url'" (click)="openLink(albumUrl)" mat-icon-button matSuffix>
-          <mat-icon>link</mat-icon>
+          <mat-icon svgIcon="link" />
         </button>
       }
     </mat-form-field>
@@ -61,7 +61,7 @@
       <input type="url" [formField]="field().artistUrl" matInput />
       @if (artistUrl) {
         <button type="button" [attr.aria-label]="'View artist url'" (click)="openLink(artistUrl)" mat-icon-button matSuffix>
-          <mat-icon>link</mat-icon>
+          <mat-icon svgIcon="link" />
         </button>
       }
     </mat-form-field>
@@ -88,7 +88,7 @@
       <div class="flex items-center">
         <button type="button" class="cursor-pointer" (click)="lyricsPriority.emit()">
           <span class="flex items-center gap-2">
-            <mat-icon>new_releases</mat-icon>
+            <mat-icon svgIcon="badge-alert" />
             <span>Priority</span>
           </span>
         </button>

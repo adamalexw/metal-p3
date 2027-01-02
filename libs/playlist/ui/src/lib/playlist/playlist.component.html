@@ -171,7 +171,7 @@
         <div class="flex">
           <span class="pr-4 tabular-nums">{{ element.duration | time }}</span>
           @if (!element.playing && currentItem()?.id !== element.id) {
-            <mat-icon class="cursor-pointer" (click)="removeItem.emit(element.id)">delete</mat-icon>
+            <mat-icon class="cursor-pointer" (click)="removeItem.emit(element.id)" svgIcon="trash-2" />
           }
         </div>
       </td>
@@ -190,7 +190,7 @@
           <div class="cover relative h-12 w-12 cursor-pointer" (click)="playItem.emit(element.id)">
             <app-cover [cover]="element.cover" [width]="48" [height]="48" />
             <div class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover/row:opacity-100">
-              <mat-icon>play_arrow</mat-icon>
+              <mat-icon svgIcon="play" />
             </div>
           </div>
         }
