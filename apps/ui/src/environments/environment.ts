@@ -5,7 +5,7 @@
 export const environment = {
   production: false,
   baseFolderLocation: 'm:/mp3',
-  api: 'api/',
+  api: `http://${window.location.hostname}:3333/api/`,
   wsUrl: 'http://localhost:3333',
   take: 65,
 };
