@@ -13,7 +13,7 @@
           <span class="flex items-center gap-1 text-sm text-gray-500">
             {{ band.genre }} · {{ band.country }}
             @if (band.country?.toLowerCase() === 'international') {
-              <mat-icon class="text-sm" fontSet="material-icons" title="International">language</mat-icon>
+              <mat-icon title="International" svgIcon="globe" />
             }
           </span>
         </div>
@@ -21,11 +21,11 @@
           <span>{{ band.albumCount ?? 0 }} {{ (band.albumCount ?? 0) === 1 ? 'album' : 'albums' }}</span>
           @if (band.metalArchiveUrl) {
             <a aria-label="View on Metal Archives" class="flex items-center" [href]="band.metalArchiveUrl" (click)="$event.stopPropagation()" target="_blank" rel="noopener">
-              <mat-icon>link</mat-icon>
+              <mat-icon svgIcon="link" />
             </a>
           }
           @if (band.id === data.bandId) {
-            <mat-icon color="primary">check</mat-icon>
+            <mat-icon color="primary" svgIcon="check" />
           }
         </div>
       </div>
@@ -41,9 +41,9 @@
   <button type="button" mat-button mat-dialog-close>Cancel</button>
   <button type="button" [disabled]="creating()" (click)="createNew()" mat-stroked-button matTooltip="Create a new band with this name">
     @if (creating()) {
-      <mat-icon>hourglass_empty</mat-icon>
+      <mat-icon svgIcon="hourglass" />
     } @else {
-      <mat-icon>add</mat-icon>
+      <mat-icon svgIcon="plus" />
     }
     Create New Band
   </button>

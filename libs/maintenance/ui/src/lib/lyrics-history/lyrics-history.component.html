@@ -53,9 +53,9 @@
     <mat-cell *matCellDef="let element">
       @if (element.complete) {
         @if (element.error) {
-          <mat-icon [matTooltip]="element.error" matTooltipPosition="left">error_outline</mat-icon>
+          <mat-icon [matTooltip]="element.error" matTooltipPosition="left" svgIcon="circle-alert" />
         } @else {
-          <mat-icon>done</mat-icon>
+          <mat-icon svgIcon="check" />
         }
       }
     </mat-cell>
@@ -65,15 +65,15 @@
     <mat-header-cell *matHeaderCellDef />
     <mat-cell *matCellDef="let element">
       <button type="button" class="max-w-min" [matMenuTriggerFor]="menu" mat-icon-button>
-        <mat-icon>more_vert</mat-icon>
+        <mat-icon svgIcon="ellipsis-vertical" />
       </button>
       <mat-menu #menu="matMenu">
         <button type="button" (click)="onApply(element.albumId, element.id)" mat-menu-item>
-          <mat-icon>approval</mat-icon>
+          <mat-icon svgIcon="stamp" />
           <span>Apply</span>
         </button>
         <button type="button" [itemName]="'lyrics() history'" (confirmResult)="onDelete($event, element.id)" mat-menu-item appConfirmDelete>
-          <mat-icon>delete</mat-icon>
+          <mat-icon svgIcon="trash-2" />
           <span>Delete</span>
         </button>
       </mat-menu>

@@ -1,11 +1,11 @@
 <app-nav-toolbar>
   <button type="button" [disabled]="matching()" (click)="startMatching.emit()" mat-icon-button>
-    <mat-icon title="all">play_arrow</mat-icon>
+    <mat-icon title="all" svgIcon="play" />
   </button>
 
   @if (matching()) {
     <button type="button" (click)="stopMatching.emit()" mat-icon-button>
-      <mat-icon title="stop">stop</mat-icon>
+      <mat-icon title="stop" svgIcon="square" />
     </button>
   }
 </app-nav-toolbar>

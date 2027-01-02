@@ -1,6 +1,6 @@
 <app-nav-toolbar>
   <button type="button" [disabled]="getting() || checking()" [matMenuTriggerFor]="priorityMenu" mat-icon-button>
-    <mat-icon title="priority">new_releases</mat-icon>
+    <mat-icon title="priority" svgIcon="badge-alert" />
   </button>
 
   <mat-menu #priorityMenu="matMenu">
@@ -9,7 +9,7 @@
   </mat-menu>
 
   <button type="button" [disabled]="getting() || checking()" [matMenuTriggerFor]="allMenu" mat-icon-button>
-    <mat-icon title="all">play_arrow</mat-icon>
+    <mat-icon title="all" svgIcon="play" />
   </button>
 
   <mat-menu #allMenu="matMenu">
@@ -19,7 +19,7 @@
 
   @if (checking()) {
     <button type="button" (click)="stopCheck.emit()" mat-icon-button>
-      <mat-icon title="stop">stop</mat-icon>
+      <mat-icon title="stop" svgIcon="square" />
     </button>
   }
 </app-nav-toolbar>

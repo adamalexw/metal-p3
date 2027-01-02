@@ -1,14 +1,14 @@
 <div class="flex flex-col gap-2 p-4">
   @if (matching()) {
     <div class="flex items-center gap-2 text-sm">
-      <mat-icon>hourglass_top</mat-icon>
+      <mat-icon svgIcon="hourglass" />
       <span>Matching tracks against your library…</span>
     </div>
   }
 
   @if (!matching() && tracks().length === 0) {
     <div class="flex items-center gap-2 text-sm opacity-70">
-      <mat-icon>info</mat-icon>
+      <mat-icon svgIcon="info" />
       <span>Scrape some setlists to populate this list.</span>
     </div>
   }
@@ -25,7 +25,7 @@
         <span>{{ selectedCount() }} selected</span>
         @if (missingCount() > 0) {
           <button type="button" [disabled]="matching() || refreshingAny()" (click)="refreshMissing.emit()" mat-button>
-            <mat-icon [class.animate-spin]="refreshingAny()">refresh</mat-icon>
+            <mat-icon [class.animate-spin]="refreshingAny()" svgIcon="refresh-cw" />
             Refresh missing
           </button>
         }
@@ -54,10 +54,10 @@
             </td>
             <td>
               @if (track.status === 'matched') {
-                <mat-icon class="text-green-600" title="found in your library">check_circle</mat-icon>
+                <mat-icon class="text-green-600" title="found in your library" svgIcon="circle-check" />
               } @else {
                 <div class="flex items-center gap-1">
-                  <mat-icon class="text-amber-600" title="not in your library">help</mat-icon>
+                  <mat-icon class="text-amber-600" title="not in your library" svgIcon="circle-question-mark" />
                   <button
                     type="button"
                     [disabled]="matching() || isRefreshing(track.key)"
@@ -66,7 +66,7 @@
                     aria-label="Re-match track"
                     mat-icon-button
                   >
-                    <mat-icon [class.animate-spin]="isRefreshing(track.key)">refresh</mat-icon>
+                    <mat-icon [class.animate-spin]="isRefreshing(track.key)" svgIcon="refresh-cw" />
                   </button>
                 </div>
               }

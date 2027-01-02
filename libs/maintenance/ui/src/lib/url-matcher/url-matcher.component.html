@@ -36,9 +36,9 @@
     <mat-cell *matCellDef="let element">
       @if (element.complete) {
         @if (element.error) {
-          <mat-icon [matTooltip]="element.error" matTooltipPosition="left">error_outline</mat-icon>
+          <mat-icon [matTooltip]="element.error" matTooltipPosition="left" svgIcon="circle-alert" />
         } @else {
-          <mat-icon>done</mat-icon>
+          <mat-icon svgIcon="check" />
         }
       }
     </mat-cell>
@@ -49,15 +49,15 @@
     <mat-cell *matCellDef="let element">
       @switch (element.result) {
         @case ('none') {
-          <mat-icon title="none">link_off</mat-icon>
+          <mat-icon title="none" svgIcon="unlink" />
         }
 
         @case ('multiple') {
-          <mat-icon title="multiple">add_link</mat-icon>
+          <mat-icon title="multiple" svgIcon="link-2" />
         }
 
         @case ('success') {
-          <mat-icon title="success">link</mat-icon>
+          <mat-icon title="success" svgIcon="link" />
         }
       }
     </mat-cell>

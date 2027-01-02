@@ -7,7 +7,7 @@
       <div class="flex items-center gap-1">
         <p class="line-clamp-1 grow text-2xl">{{ album().artist }}</p>
         @if (album().played) {
-          <mat-icon class="-mr-1">playlist_play</mat-icon>
+          <mat-icon class="-mr-1" svgIcon="list-music" />
         }
       </div>
     </mat-card-title>
@@ -18,7 +18,7 @@
         @if (flagCode) {
           <span class="text-sm" [class]="'fi fi-' + flagCode" [title]="album().country!"></span>
         } @else if (album().country?.toLowerCase() === 'international') {
-          <mat-icon class="text-sm" title="International">language</mat-icon>
+          <mat-icon title="International" svgIcon="globe" />
         }
       </div>
     </mat-card-subtitle>
@@ -38,28 +38,28 @@
   <mat-card-footer class="flex h-12 w-full shrink-0 items-center px-4">
     <p class="grow truncate text-lg">{{ album().year }} - {{ album().genre }}</p>
     <button type="button" (click)="$event.stopPropagation()" [matMenuTriggerFor]="menu" mat-icon-button>
-      <mat-icon class="relative -top-[4px]">more_vert</mat-icon>
+      <mat-icon class="relative -top-[4px]" svgIcon="ellipsis-vertical" />
     </button>
 
     <mat-menu #menu="matMenu">
       <button type="button" [disabled]="!transferEnabled()" (click)="transferAlbum.emit()" mat-menu-item>
-        <mat-icon>adb</mat-icon>
+        <mat-icon svgIcon="smartphone" />
         <span>Transfer</span>
       </button>
       <button type="button" (click)="playAlbum.emit()" mat-menu-item>
-        <mat-icon>playlist_play</mat-icon>
+        <mat-icon svgIcon="play" />
         <span>Play</span>
       </button>
       <button type="button" (click)="addToPlaylist.emit()" mat-menu-item>
-        <mat-icon>playlist_add</mat-icon>
+        <mat-icon svgIcon="list-plus" />
         <span>Add To Playlist</span>
       </button>
       <button type="button" (click)="setPlayed.emit(!album().played)" mat-menu-item>
-        <mat-icon>{{ album().played ? 'close' : 'check' }}</mat-icon>
+        <mat-icon [svgIcon]="album().played ? 'x' : 'check'" />
         <span>{{ album().played ? 'Mark as Unplayed' : 'Mark as Played' }}</span>
       </button>
       <button type="button" (confirmResult)="onDelete($event)" mat-menu-item appConfirmDelete itemName="album">
-        <mat-icon>delete</mat-icon>
+        <mat-icon svgIcon="trash-2" />
         <span>Delete</span>
       </button>
     </mat-menu>
