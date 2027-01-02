@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { getColors } from 'react-native-image-colors';
 import type { AndroidImageColors } from 'react-native-image-colors/build/types';
-import { loadTrackArtwork, evictTrackArtwork, revalidateNullArtwork } from '../lib/useTrackArtwork';
+import {
+  evictTrackArtwork,
+  getCachedTrackArtwork,
+  loadTrackArtwork,
+  revalidateNullArtwork,
+} from '../lib/useTrackArtwork';
 import {
   bestMonoFor,
   clampLuminanceDown,
@@ -167,7 +172,9 @@ export function useArtworkTheme(trackUri: string | null | undefined): ArtworkThe
       currentTheme = cached;
       setTheme(cached);
     } else {
-      currentTheme = trackUri ? { ...theme, loading: true } : DEFAULT_THEME;
+      currentTheme = trackUri
+        ? { ...theme, artworkDataUri: getCachedTrackArtwork(trackUri), loading: true }
+        : DEFAULT_THEME;
       setTheme(currentTheme);
     }
   }
@@ -189,7 +196,13 @@ export function useArtworkTheme(trackUri: string | null | undefined): ArtworkThe
     };
 
     if (!THEME_CACHE.has(trackUri)) {
+      revalidateNullArtwork(trackUri);
       setTheme((t) => ({ ...t, loading: true }));
+      void loadTrackArtwork(trackUri).then((artworkDataUri) => {
+        if (!cancelled && artworkDataUri) {
+          setTheme((t) => (t.loading ? { ...t, artworkDataUri } : t));
+        }
+      });
       void loadArtworkTheme(trackUri).then((resolved) => {
         update(resolved);
       });

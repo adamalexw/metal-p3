@@ -1,5 +1,5 @@
 import { Image, type ImageContentFit, type ImageStyle } from 'expo-image';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, type StyleProp } from 'react-native';
 import { evictArtworkTheme } from '../theme/useArtworkTheme';
 import { resetArtworkRetry } from '../lib/useTrackArtwork';
@@ -13,7 +13,7 @@ interface ArtworkImageProps {
   testID?: string;
 }
 
-const TRANSITION_MS = 220;
+const MAX_LOAD_RETRIES = 2;
 
 const RESIZE_TO_FIT: Record<NonNullable<ArtworkImageProps['resizeMode']>, ImageContentFit> = {
   cover: 'cover',
@@ -23,14 +23,15 @@ const RESIZE_TO_FIT: Record<NonNullable<ArtworkImageProps['resizeMode']>, ImageC
 };
 
 /**
- * Crossfades into the new artwork via expo-image's built-in transition,
- * sharing its memory+disk cache with every other artwork instance in the app.
- * Each unique uri animates in once; cached uris start fully visible.
+ * Shares expo-image's memory+disk cache with every other artwork instance in
+ * the app. No `transition`: expo-image drops the outgoing cover when its fade
+ * ends, and fades stall while the screen is locked or the player is hidden.
  *
  * On Android, returning to the app after the OS has trimmed memory can leave
  * expo-image's Glide view blank (ExpoImageView.draw() clears recycled bitmaps
- * without re-triggering a load, and transitions started while stopped can
- * stall). Reloading on background → active recovers the bitmap from disk.
+ * without re-triggering a load), and a failed load is never re-attempted for
+ * an unchanged source.
+ * Each foreground return and retry therefore gets a fresh native view.
  */
 export default function ArtworkImage({
   uri,
@@ -40,15 +41,18 @@ export default function ArtworkImage({
   blurRadius,
   testID,
 }: ArtworkImageProps) {
-  const imageRef = useRef<Image>(null);
+  const [generation, setGeneration] = useState(0);
+  const retriesRef = useRef(0);
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
+    retriesRef.current = 0;
     const sub = AppState.addEventListener('change', (nextState) => {
       const wasBackground = appStateRef.current !== 'active';
       appStateRef.current = nextState;
       if (wasBackground && nextState === 'active' && uri) {
-        void imageRef.current?.reloadAsync?.().catch(() => undefined);
+        retriesRef.current = 0;
+        setGeneration((g) => g + 1);
       }
     });
     return () => sub.remove();
@@ -58,15 +62,15 @@ export default function ArtworkImage({
 
   return (
     <Image
-      ref={imageRef}
+      key={generation}
       source={{ uri }}
       style={style}
       contentFit={RESIZE_TO_FIT[resizeMode]}
-      transition={TRANSITION_MS}
       blurRadius={blurRadius}
       cachePolicy="memory-disk"
       testID={testID}
       onLoad={() => {
+        retriesRef.current = 0;
         if (trackUri) {
           resetArtworkRetry(trackUri);
         }
@@ -74,6 +78,10 @@ export default function ArtworkImage({
       onError={() => {
         if (trackUri) {
           evictArtworkTheme(trackUri);
+        }
+        if (retriesRef.current < MAX_LOAD_RETRIES) {
+          retriesRef.current += 1;
+          setGeneration((g) => g + 1);
         }
       }}
     />
