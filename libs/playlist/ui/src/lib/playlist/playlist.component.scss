@@ -7,3 +7,41 @@
     margin-left: 15px;
   }
 }
+
+.queue-scroll-container {
+  -webkit-overflow-scrolling: touch;
+}
+
+.queue-row {
+  // Allow native vertical touch scrolling anywhere on the row;
+  // only the dedicated drag handle captures drag gestures.
+  touch-action: pan-y;
+}
+
+.queue-drag-handle {
+  touch-action: none;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cdk-drag-preview.queue-row {
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--artwork-surface, #1a1a1a) 95%, transparent) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  color: var(--artwork-fg, #ffffff);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.25;
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.cdk-drop-list-dragging .queue-row:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

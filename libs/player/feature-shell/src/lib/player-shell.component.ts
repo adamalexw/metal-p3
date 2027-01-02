@@ -1,5 +1,7 @@
 import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { Title } from '@angular/platform-browser';
 import { CoverComponent } from '@metal-p3/cover/ui';
 import { PlayerPersistenceService, PlayerStore } from '@metal-p3/player/data-access';
@@ -17,7 +19,7 @@ const STALL_TIMEOUT_MS = 12_000;
 const TIME_PERSIST_INTERVAL_SECONDS = 5;
 
 @Component({
-  imports: [CoverComponent, PlayerControlsComponent, PlaylistShellComponent, PlaylistComponent],
+  imports: [CoverComponent, MatButtonModule, MatIconModule, PlayerControlsComponent, PlaylistShellComponent, PlaylistComponent],
   selector: 'app-player',
   templateUrl: './player-shell.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,9 +44,17 @@ export class PlayerShellComponent {
       ? `${base} max-h-[64px]`
       : `${base} flex h-dvh flex-col overflow-hidden lg:h-auto lg:max-h-[calc(100vh-64px)] lg:translate-y-0`;
   });
-  subDivClass = computed(() => (this.playerStore.footerMode() ? '' : 'flex-1 min-h-0 flex-col justify-between lg:flex-none lg:flex-row lg:justify-start'));
+  subDivClass = computed(() =>
+    this.playerStore.footerMode()
+      ? ''
+      : 'flex-1 min-h-0 flex-col items-center justify-between px-6 pt-2 pb-1 lg:flex-none lg:flex-row lg:items-stretch lg:justify-start lg:p-0',
+  );
   toggleIcon = computed(() => (this.playerStore.footerMode() ? 'expand_less' : 'expand_more'));
-  coverSize = computed(() => (this.playerStore.footerMode() ? 'h-16 w-16' : 'w-[min(100vw,calc(100dvh-300px))] mx-auto lg:mx-0 lg:w-[18.5rem]'));
+  coverSize = computed(() =>
+    this.playerStore.footerMode()
+      ? 'h-16 w-16'
+      : 'w-[min(calc(100vw-3rem),calc(100dvh-25rem),420px)] max-w-full rounded-[18px] overflow-hidden shadow-[0_8px_18px_rgba(0,0,0,0.5)] lg:w-[18.5rem] lg:rounded-none lg:shadow-none',
+  );
 
   elapsedTime = signal(0);
 

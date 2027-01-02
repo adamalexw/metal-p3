@@ -1,4 +1,5 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { CdkTableModule } from '@angular/cdk/table';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,7 +10,7 @@ import { CoverComponent } from '@metal-p3/cover/ui';
 import { TimePipe } from '@metal-p3/track/util';
 
 @Component({
-  imports: [CdkTableModule, DragDropModule, MatTableModule, MatIconModule, CoverComponent, TimePipe],
+  imports: [CdkTableModule, DragDropModule, ScrollingModule, MatTableModule, MatIconModule, CoverComponent, TimePipe],
   selector: 'app-playlist',
   templateUrl: './playlist.component.html',
   styleUrls: ['./playlist.component.scss'],
@@ -24,6 +25,7 @@ export class PlaylistComponent {
   readonly pauseItem = output<void>();
   readonly reorder = output<PlaylistItem[]>();
   readonly removeItem = output<string>();
+  readonly clearPlaylist = output<void>();
   readonly hide = output<void>();
 
   displayedColumns = ['action', 'trackNumber', 'title', 'artist', 'duration'];
@@ -45,10 +47,30 @@ export class PlaylistComponent {
     this.playItem.emit(item.id);
   }
 
-  drop(event: CdkDragDrop<string[]>) {
+  onMobileRowClick(item: PlaylistItem): void {
+    if (item.playing) {
+      this.pauseItem.emit();
+      return;
+    }
+
+    if (this.currentItem()?.id === item.id) {
+      this.resumeItem.emit();
+      return;
+    }
+
+    this.playItem.emit(item.id);
+    this.hide.emit();
+  }
+
+  onClearQueue(): void {
+    this.clearPlaylist.emit();
+    this.hide.emit();
+  }
+
+  drop(event: CdkDragDrop<unknown>) {
     const playlist = this.playlist();
 
-    if (playlist) {
+    if (playlist && event.previousIndex !== event.currentIndex) {
       const newOrder = [...playlist];
       moveItemInArray(newOrder, event.previousIndex, event.currentIndex);
       this.reorder.emit(newOrder);

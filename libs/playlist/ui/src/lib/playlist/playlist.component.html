@@ -1,9 +1,149 @@
-@if (playlist()) {
-  <div class="flex justify-center lg:hidden">
-    <mat-icon (click)="hide.emit()">expand_more</mat-icon>
+@if (playlist(); as items) {
+  <!-- Mobile Queue Sheet resembling the native mobile app QueueSheet -->
+  <div class="fixed inset-0 z-50 flex flex-col justify-end lg:hidden">
+    <button
+      type="button"
+      class="absolute inset-0 bg-black/40"
+      aria-label="Close queue"
+      (click)="hide.emit()"
+    ></button>
+
+    <div
+      class="relative flex h-[78dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t"
+      [style.border-top-color]="'color-mix(in srgb, var(--artwork-fg, #ffffff) 10%, transparent)'"
+    >
+      <div
+        class="pointer-events-none absolute inset-0 backdrop-blur-xl"
+        [style.background-color]="'color-mix(in srgb, var(--artwork-bg, #000000) 82%, transparent)'"
+      ></div>
+      <div
+        class="relative flex shrink-0 items-center justify-between border-b px-4 py-3.5"
+        [style.border-bottom-color]="'color-mix(in srgb, var(--artwork-fg, #ffffff) 8%, transparent)'"
+      >
+        <span class="text-lg font-bold tracking-wide" [style.color]="'var(--artwork-fg, #ffffff)'">Up Next</span>
+
+        <div class="flex items-center gap-1.5">
+          @if (items.length > 0) {
+            <button
+              type="button"
+              class="flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold tracking-[0.4px] transition-opacity active:opacity-70"
+              [style.border-color]="'color-mix(in srgb, var(--artwork-fg, #ffffff) 20%, transparent)'"
+              [style.color]="'var(--artwork-fg, #ffffff)'"
+              aria-label="Clear queue"
+              (click)="onClearQueue()"
+            >
+              <mat-icon class="size-4! text-[16px]! leading-none!" [style.color]="'inherit'">delete_outline</mat-icon>
+              <span>Clear</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-full transition-opacity active:opacity-70"
+            [style.color]="'var(--artwork-fg, #ffffff)'"
+            aria-label="Close queue"
+            (click)="hide.emit()"
+          >
+            <mat-icon [style.color]="'inherit'">close</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="queue-scroll-container relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        cdkScrollable
+        cdkDropList
+        cdkDropListLockAxis="y"
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (item of items; track item.id) {
+          @let isCurrent = currentItem()?.id === item.id;
+          <div
+            class="queue-row flex items-center border-b px-3 py-2 select-none"
+            [style.background-color]="isCurrent ? 'color-mix(in srgb, var(--artwork-accent, #ffffff) 16%, transparent)' : 'transparent'"
+            [style.border-bottom-color]="'color-mix(in srgb, var(--artwork-fg, #ffffff) 6%, transparent)'"
+            cdkDrag
+            cdkDragLockAxis="y"
+            cdkDragPreviewContainer="parent"
+          >
+            <div
+              class="flex min-w-0 flex-1 cursor-pointer items-center"
+              role="button"
+              tabindex="0"
+              (click)="onMobileRowClick(item)"
+              (keydown.enter)="onMobileRowClick(item)"
+            >
+              <div
+                class="h-11 w-11 shrink-0 overflow-hidden rounded-md"
+                [style.background-color]="'color-mix(in srgb, var(--artwork-surface, #1a1a1a) 70%, transparent)'"
+              >
+                <app-cover [cover]="item.cover" [width]="44" [height]="44" />
+              </div>
+
+              <div class="mx-2.5 flex w-5 shrink-0 items-center justify-center">
+                @if (item.playing) {
+                  <mat-icon class="size-[18px]! text-[18px]! leading-none!" [style.color]="'var(--artwork-accent, currentColor)'">volume_up</mat-icon>
+                } @else if (isCurrent) {
+                  <mat-icon class="size-[18px]! text-[18px]! leading-none!" [style.color]="'var(--artwork-accent, currentColor)'">pause</mat-icon>
+                }
+              </div>
+
+              <div class="min-w-0 flex-1 pr-2">
+                <div
+                  class="truncate text-[15px] leading-snug"
+                  [class]="isCurrent ? 'font-bold' : 'font-semibold'"
+                  [style.color]="isCurrent ? 'var(--artwork-accent, currentColor)' : 'var(--artwork-fg, currentColor)'"
+                >
+                  {{ item.title }}
+                </div>
+                @if (item.artist) {
+                  <div
+                    class="mt-0.5 truncate text-xs leading-snug"
+                    [style.color]="isCurrent ? 'var(--artwork-accent, currentColor)' : 'var(--artwork-muted-fg, currentColor)'"
+                  >
+                    {{ item.artist }}
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (item.duration) {
+              <span
+                class="mr-1 shrink-0 text-[13px] tabular-nums"
+                [style.color]="isCurrent ? 'var(--artwork-accent, currentColor)' : 'var(--artwork-muted-fg, currentColor)'"
+              >
+                {{ item.duration | time }}
+              </span>
+            }
+
+            @if (!item.playing && !isCurrent) {
+              <button
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-75 transition-opacity active:opacity-100"
+                [style.color]="'var(--artwork-muted-fg, currentColor)'"
+                aria-label="Remove from queue"
+                (click)="removeItem.emit(item.id); $event.stopPropagation()"
+              >
+                <mat-icon class="size-[18px]! text-[18px]! leading-none!" [style.color]="'inherit'">delete_outline</mat-icon>
+              </button>
+            }
+
+            <div
+              class="queue-drag-handle flex h-10 w-10 shrink-0 items-center justify-center"
+              [style.color]="'var(--artwork-muted-fg, currentColor)'"
+              aria-label="Drag to reorder"
+              cdkDragHandle
+            >
+              <mat-icon class="size-[22px]! text-[22px]! leading-none!" [style.color]="'inherit'">drag_indicator</mat-icon>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
   </div>
 
-  <table mat-table [dataSource]="playlist()" [trackBy]="trackById" class="mat-elevation-z8 bg-transparent!" cdkDropList (cdkDropListDropped)="drop($event)">
+  <!-- Desktop Table Layout -->
+  <table mat-table [dataSource]="items" [trackBy]="trackById" class="mat-elevation-z8 hidden! w-full bg-transparent! lg:table!" cdkDropList (cdkDropListDropped)="drop($event)">
     <ng-container matColumnDef="trackNumber">
       <th mat-header-cell *matHeaderCellDef>#</th>
       <td mat-cell *matCellDef="let element" [class.cursor-pointer]="!element.playing" (click)="onTrackClick(element)">
@@ -29,7 +169,7 @@
       <th mat-header-cell *matHeaderCellDef></th>
       <td mat-cell *matCellDef="let element">
         <div class="flex">
-          <span class="pr-4">{{ element.duration | time }}</span>
+          <span class="pr-4 tabular-nums">{{ element.duration | time }}</span>
           @if (!element.playing && currentItem()?.id !== element.id) {
             <mat-icon class="cursor-pointer" (click)="removeItem.emit(element.id)">delete</mat-icon>
           }
@@ -41,10 +181,10 @@
       <th mat-header-cell *matHeaderCellDef></th>
       <td mat-cell *matCellDef="let element">
         @if (element.playing) {
-          <mat-icon class="cursor-pointer" (click)="pauseItem.emit()">play_arrow</mat-icon>
+          <mat-icon class="cursor-pointer" [style.color]="'var(--artwork-accent, currentColor)'" (click)="pauseItem.emit()">play_arrow</mat-icon>
         }
         @if (!element.playing && currentItem()?.id === element.id) {
-          <mat-icon class="cursor-pointer" (click)="resumeItem.emit()">pause</mat-icon>
+          <mat-icon class="cursor-pointer" [style.color]="'var(--artwork-accent, currentColor)'" (click)="resumeItem.emit()">pause</mat-icon>
         }
         @if (!element.playing && currentItem()?.id !== element.id) {
           <div class="cover relative h-12 w-12 cursor-pointer" (click)="playItem.emit(element.id)">
@@ -58,6 +198,12 @@
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns" class="group/row" cdkDrag></tr>
+    <tr
+      mat-row
+      *matRowDef="let row; columns: displayedColumns"
+      class="group/row"
+      [style.background-color]="currentItem()?.id === row.id ? 'color-mix(in srgb, var(--artwork-accent, #ffffff) 12%, transparent)' : null"
+      cdkDrag
+    ></tr>
   </table>
 }

@@ -1,21 +1,58 @@
 @if (playerStore.playerOpen()) {
   <div [class]="divClass()">
     <div class="pointer-events-none absolute inset-0 overflow-hidden z-[-1]">
-      <div class="absolute inset-0 z-[-3] bg-background"></div>
+      <div class="absolute inset-0 z-[-3]" [style.background-color]="'var(--artwork-bg, var(--mat-sys-background))'"></div>
       @if (playerStore.activeItemCover(); as bgCover) {
-        <div class="absolute inset-0 z-[-2] bg-cover bg-center bg-no-repeat bg-fixed opacity-50 blur-xl transition-all duration-500" [style.background-image]="'url(' + bgCover + ')'"></div>
-        <div class="absolute inset-0 z-[-1] bg-black/60 backdrop-blur-md"></div>
+        <div
+          class="absolute inset-0 z-[-2] scale-110 bg-cover bg-center bg-no-repeat opacity-70 blur-2xl transition-all duration-500"
+          [style.background-image]="'url(' + bgCover + ')'"
+        ></div>
+        <div
+          class="absolute inset-0 z-[-1] backdrop-blur-md"
+          [class]="playerStore.footerMode() ? 'bg-black/45' : 'bg-black/30'"
+        ></div>
       }
     </div>
+
+    @if (!playerStore.footerMode()) {
+      <div class="flex h-14 shrink-0 items-center justify-between px-2 lg:hidden">
+        <button
+          type="button"
+          class="flex h-10 w-10 items-center justify-center rounded-full"
+          [style.color]="'var(--artwork-fg, currentColor)'"
+          aria-label="Minimize player"
+          (click)="onToogleView()"
+          mat-icon-button
+        >
+          <mat-icon>expand_more</mat-icon>
+        </button>
+
+        @if (playerStore.playlistSize() > 0) {
+          <button
+            type="button"
+            class="flex h-10 w-10 items-center justify-center rounded-full"
+            [style.color]="'var(--artwork-fg, currentColor)'"
+            aria-label="Show queue"
+            (click)="onTogglePlaylist()"
+            mat-icon-button
+          >
+            <mat-icon>queue_music</mat-icon>
+          </button>
+        }
+      </div>
+    }
+
     <div class="static flex w-full" [class]="subDivClass()" [class.hidden]="!playerStore.activePlaylistItem()">
       <app-cover class="aspect-square shrink-0" [class]="coverSize()" [cover]="playerStore.activeItemCover()" />
 
       <app-player-controls
-        [class]="playerStore.footerMode() ? 'block w-full' : 'my-auto block w-full lg:my-0'"
+        [class]="playerStore.footerMode() ? 'block w-full' : 'flex flex-1 min-h-0 w-full flex-col lg:block lg:flex-none'"
         [footerMode]="playerStore.footerMode()"
         [isFirstItemPlaying]="playerStore.isFirstItemPlaying()"
         [isLastItemPlaying]="playerStore.isLastItemPlaying()"
         [currentItem]="playerStore.activePlaylistItem()"
+        [currentIndex]="playerStore.activeItemIndex()"
+        [playlistSize]="playerStore.playlistSize()"
         [elapsedTime]="elapsedTime()"
         [toggleIcon]="toggleIcon()"
         (playItem)="onPlay()"
@@ -32,7 +69,7 @@
     @if (!playerStore.footerMode()) {
       <app-playlist-shell [duration]="playerStore.playlistDuration()" (clearPlaylist)="onClearPlaylist()" (closePlaylist)="onClosePlaylist()" (togglePlaylist)="onTogglePlaylist()" />
       <app-playlist
-        class="fixed inset-0 z-50 w-full overflow-y-auto bg-background lg:static lg:inset-auto lg:z-auto lg:block lg:flex-1 lg:min-h-0 lg:h-auto lg:w-auto lg:max-h-none lg:translate-y-0 lg:bg-transparent"
+        class="fixed inset-0 z-50 lg:static lg:inset-auto lg:z-auto lg:block lg:flex-1 lg:min-h-0 lg:h-auto lg:w-auto lg:max-h-none lg:overflow-y-auto lg:bg-transparent"
         [class.hidden]="!playerStore.showPlaylist()"
         [playlist]="playerStore.playlist()"
         [currentItem]="playerStore.activePlaylistItem()"
@@ -40,6 +77,7 @@
         (pauseItem)="onPause()"
         (resumeItem)="onPlay()"
         (removeItem)="onRemove($event)"
+        (clearPlaylist)="onClearPlaylist()"
         (reorder)="onReorder($event)"
         (hide)="onTogglePlaylist()"
       />

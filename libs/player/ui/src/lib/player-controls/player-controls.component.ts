@@ -19,6 +19,8 @@ export class PlayerControlsComponent {
   readonly isFirstItemPlaying = input(false);
   readonly isLastItemPlaying = input(false);
   readonly currentItem = input<PlaylistItem>();
+  readonly currentIndex = input(-1);
+  readonly playlistSize = input(0);
   readonly elapsedTime = input(0);
   readonly toggleIcon = input<'expand_more' | 'expand_less'>('expand_more');
   readonly gain = input(1);

@@ -1,4 +1,4 @@
-<mat-toolbar class="bg-transparent! text-white">
+<mat-toolbar class="bg-transparent!" [style.color]="'var(--artwork-fg, currentColor)'">
   <mat-toolbar-row>
     <ng-container>
       <button type="button" [matMenuTriggerFor]="menu" (click)="onLoadPlaylists()" mat-icon-button><mat-icon title="load">queue_music</mat-icon></button>
