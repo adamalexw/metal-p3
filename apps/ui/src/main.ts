@@ -25,7 +25,7 @@ bootstrapApplication(AppComponent, {
     provideZonelessChangeDetection(),
     provideIcons(),
     importProvidersFrom(MatSnackBarModule, SocketIoModule.forRoot(config)),
-    { provide: API, useValue: 'http://' + window.location.hostname + ':3333/api/' },
+    { provide: API, useValue: environment.api },
     { provide: BASE_PATH, useValue: environment.baseFolderLocation },
     { provide: TAKE, useValue: environment.take },
     { provide: ALBUM_DRAWER_WIDTH, useValue: 1130 },

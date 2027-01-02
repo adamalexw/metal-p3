@@ -21,6 +21,7 @@
           "apps/ui/src/apple-touch-icon.png",
           "apps/ui/src/android-chrome-192x192.png",
           "apps/ui/src/android-chrome-512x512.png",
+          "apps/ui/src/maskable-icon-512x512.png",
           "apps/ui/src/site.webmanifest",
           "apps/ui/src/assets"
         ],
