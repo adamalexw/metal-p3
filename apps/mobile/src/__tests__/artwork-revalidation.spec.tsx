@@ -1,17 +1,15 @@
 import { act, render, renderHook, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
-const mockReloadAsync = jest.fn().mockResolvedValue(undefined);
+const mockImageMounted = jest.fn();
 
 jest.mock('expo-image', () => {
   const React = require('react');
   const { Image: RNImage } = require('react-native');
-  const Image = React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) => {
-    React.useImperativeHandle(ref, () => ({
-      reloadAsync: mockReloadAsync,
-    }));
+  const Image = (props: Record<string, unknown>) => {
+    React.useEffect(() => mockImageMounted(), []);
     return React.createElement(RNImage, props);
-  });
+  };
   return { __esModule: true, Image };
 });
 
@@ -137,6 +135,69 @@ describe('useArtworkTheme fallback', () => {
   });
 });
 
+describe('useArtworkTheme track changes', () => {
+  it('should drop the previous cover while the next one is loading', async () => {
+    mockMedia.getArtworkAsync.mockResolvedValueOnce({
+      fileUri: 'file:///art/a.jpg', mimeType: 'image/jpeg', byteLength: 3,
+    });
+    const { result, rerender } = renderHook(
+      ({ uri }: { uri: string }) => useArtworkTheme(uri),
+      { initialProps: { uri: 'content://track/a' } },
+    );
+    await waitFor(() => expect(result.current.artworkDataUri).toBe('file:///art/a.jpg'));
+
+    mockMedia.getArtworkAsync.mockReturnValueOnce(new Promise(() => undefined));
+    rerender({ uri: 'content://track/b' });
+
+    expect(result.current.artworkDataUri).toBeNull();
+  });
+
+  it('should show the new cover before its palette is ready', async () => {
+    mockMedia.getArtworkAsync.mockResolvedValueOnce({
+      fileUri: 'file:///art/c.jpg', mimeType: 'image/jpeg', byteLength: 3,
+    });
+    mockGetColors.mockReturnValueOnce(new Promise(() => undefined));
+
+    const { result } = renderHook(() => useArtworkTheme('content://track/c'));
+
+    await waitFor(() => expect(result.current.artworkDataUri).toBe('file:///art/c.jpg'));
+  });
+
+  it('should retry a cover that previously resolved null', async () => {
+    mockMedia.getArtworkAsync.mockResolvedValueOnce(null);
+    await loadTrackArtwork('content://track/d');
+    mockMedia.getArtworkAsync.mockResolvedValueOnce({
+      fileUri: 'file:///art/d.jpg', mimeType: 'image/jpeg', byteLength: 3,
+    });
+
+    const { result } = renderHook(() => useArtworkTheme('content://track/d'));
+
+    await waitFor(() => expect(result.current.artworkDataUri).toBe('file:///art/d.jpg'));
+  });
+});
+
+describe('ArtworkImage', () => {
+  it('should remount the image after a load error, at most twice per uri', () => {
+    const ArtworkImage = require('../components/ArtworkImage').default;
+    const { getByTestId } = render(<ArtworkImage uri="file:///art/6.jpg" testID="art" />);
+    const fail = () => act(() => getByTestId('art').props.onError());
+
+    fail();
+    expect(mockImageMounted).toHaveBeenCalledTimes(2);
+    fail();
+    fail();
+    expect(mockImageMounted).toHaveBeenCalledTimes(3);
+  });
+
+  it('should swap covers in the same native view without a transition', () => {
+    const ArtworkImage = require('../components/ArtworkImage').default;
+    const { getByTestId, rerender } = render(<ArtworkImage uri="file:///art/7.jpg" testID="art" />);
+    rerender(<ArtworkImage uri="file:///art/8.jpg" testID="art" />);
+    expect(getByTestId('art').props.transition).toBeUndefined();
+    expect(mockImageMounted).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('foreground revalidation', () => {
   it('repairs artwork that failed to load while the device was locked', async () => {
     const appStateSpy = jest.spyOn(AppState, 'addEventListener');
@@ -169,7 +230,7 @@ describe('foreground revalidation', () => {
     });
   });
 
-  it('reloads expo-image when returning to active from background', () => {
+  it('remounts expo-image when returning to active from background', () => {
     const ArtworkImage = require('../components/ArtworkImage').default;
     const appStateSpy = jest.spyOn(AppState, 'addEventListener');
     const prevState = AppState.currentState;
@@ -189,19 +250,18 @@ describe('foreground revalidation', () => {
       act(() => {
         handlers.forEach((handler) => handler('background'));
       });
-      expect(mockReloadAsync).not.toHaveBeenCalled();
+      expect(mockImageMounted).toHaveBeenCalledTimes(1);
 
-      // Returning to active should force expo-image to reload from disk/cache.
       act(() => {
         handlers.forEach((handler) => handler('active'));
       });
-      expect(mockReloadAsync).toHaveBeenCalledTimes(1);
+      expect(mockImageMounted).toHaveBeenCalledTimes(2);
 
       // Redundant active event should not reload again.
       act(() => {
         handlers.forEach((handler) => handler('active'));
       });
-      expect(mockReloadAsync).toHaveBeenCalledTimes(1);
+      expect(mockImageMounted).toHaveBeenCalledTimes(2);
 
       unmount();
     } finally {
