@@ -44,30 +44,30 @@
       <th *matHeaderCellDef class="text-primary! text-center!" mat-header-cell>Actions</th>
       <td *matCellDef="let element; let i = index" class="text-center!" mat-cell>
         <button aria-label="Example icon-button with a menu" type="button" [matMenuTriggerFor]="menu" mat-icon-button>
-          <mat-icon>more_vert</mat-icon>
+          <mat-icon svgIcon="ellipsis-vertical" />
         </button>
         <mat-menu #menu="matMenu" class="album-menu">
           <button type="button" [disabled]="!transferEnabled()" (click)="transferTrack.emit(element().value().id)" mat-menu-item>
-            <mat-icon>adb</mat-icon>
+            <mat-icon svgIcon="smartphone" />
             <span>Transfer</span>
           </button>
           <button type="button" (click)="viewLyrics(i, element().value().lyrics, element().value().syncedLyrics)" mat-menu-item>
-            <mat-icon>article</mat-icon>
+            <mat-icon svgIcon="captions" />
             <span>Lyrics</span>
             @if (element().value().syncedLyrics?.trim()) {
               <span class="ml-2 rounded bg-emerald-700 px-2 py-0.5 text-xs text-white uppercase">Synced</span>
             }
           </button>
           <button type="button" (click)="onPlayTrack(element().value().id)" mat-menu-item>
-            <mat-icon>play_arrow</mat-icon>
+            <mat-icon svgIcon="play" />
             <span>Play</span>
           </button>
           <button type="button" (click)="onAddTrackToPlaylist(element().value().id)" mat-menu-item>
-            <mat-icon>playlist_add</mat-icon>
+            <mat-icon svgIcon="list-plus" />
             <span>Add To Playlist</span>
           </button>
           <button type="button" [itemName]="element().value().title" (click)="$event.stopPropagation()" (confirmResult)="onDelete($event, element().value().id)" mat-menu-item appConfirmDelete>
-            <mat-icon>delete</mat-icon>
+            <mat-icon svgIcon="trash-2" />
             <span>Delete</span>
           </button>
         </mat-menu>

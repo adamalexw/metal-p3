@@ -67,22 +67,22 @@
       (click)="$event.stopPropagation()"
       mat-icon-button
     >
-      <mat-icon class="leading-none!">more_vert</mat-icon>
+      <mat-icon svgIcon="ellipsis-vertical" />
     </button>
 
     <mat-menu #coverMenu="matMenu">
       <button type="button" (click)="onPasteMenuClick()" mat-menu-item>
-        <mat-icon>content_paste</mat-icon>
+        <mat-icon svgIcon="clipboard-paste" />
         <span>Paste image</span>
       </button>
       @if (canCopyCover()) {
         <button type="button" (click)="onCopyMenuClick()" mat-menu-item>
-          <mat-icon>content_copy</mat-icon>
+          <mat-icon svgIcon="copy" />
           <span>Copy image</span>
         </button>
       }
       <button type="button" (click)="onChooseImageClick()" mat-menu-item>
-        <mat-icon>add_photo_alternate</mat-icon>
+        <mat-icon svgIcon="image-plus" />
         <span>Choose image</span>
       </button>
     </mat-menu>
@@ -98,9 +98,9 @@
           (click)="closePasteOverlay()"
           mat-icon-button
         >
-          <mat-icon class="leading-none!">close</mat-icon>
+          <mat-icon svgIcon="x" />
         </button>
-        <mat-icon class="text-4xl! h-10! w-10!">content_paste</mat-icon>
+        <mat-icon class="size-10!" svgIcon="clipboard-paste" />
         <p class="text-sm font-medium">Tap below and select Paste (or press Ctrl+V)</p>
         <div
           #pasteInput

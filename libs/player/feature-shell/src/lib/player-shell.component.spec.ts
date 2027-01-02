@@ -2,6 +2,7 @@ jest.mock('nanoid', () => ({ nanoid: () => 'mock-id' }));
 
 import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { API } from '@metal-p3/album/domain';
 import { CoverService } from '@metal-p3/cover/data-access';
 import { PlayerPersistenceService, PlayerStore } from '@metal-p3/player/data-access';
@@ -59,7 +60,7 @@ describe('PlayerShellComponent', () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [PlayerShellComponent],
+      imports: [PlayerShellComponent, MatIconTestingModule],
       providers: [
         provideHttpClient(),
         { provide: API, useValue: 'http://api/' },

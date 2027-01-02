@@ -3,20 +3,20 @@
     <input type="search" [ngModel]="search()" (ngModelChange)="onSearchInput($event)" matInput placeholder="Search" />
     @if (search()) {
       <button type="button" type="button" [attr.aria-label]="'Clear search'" (click)="onClear()" mat-icon-button matSuffix>
-        <mat-icon>clear</mat-icon>
+        <mat-icon svgIcon="x" />
       </button>
     }
   </mat-form-field>
 
   <button type="button" (click)="searchRequest.emit({ folder: search() })" mat-icon-button>
-    <mat-icon title="refresh">refresh</mat-icon>
+    <mat-icon title="refresh" svgIcon="refresh-cw" />
   </button>
   <button type="button" (click)="advancedSearch.emit()" mat-icon-button>
-    <mat-icon title="advanced search">manage_search</mat-icon>
+    <mat-icon title="advanced search" svgIcon="text-search" />
   </button>
 
   <button type="button" [matMenuTriggerFor]="playlistMenu" (click)="showPlaylists.emit()" mat-icon-button>
-    <mat-icon title="playlits">queue_music</mat-icon>
+    <mat-icon title="playlits" svgIcon="list-music" />
   </button>
   <mat-menu #playlistMenu="matMenu" yPosition="above">
     @for (playlist of playlists(); track playlist) {
@@ -25,13 +25,13 @@
   </mat-menu>
 
   <button type="button" [routerLink]="['/release-radar']" mat-icon-button matTooltip="Release Radar">
-    <mat-icon>radar</mat-icon>
+    <mat-icon svgIcon="radar" />
   </button>
   <button type="button" class="hidden! md:block!" [disabled]="creatingNew()" (click)="createNew.emit()" mat-icon-button>
-    <mat-icon title="files to folders">create_new_folder</mat-icon>
+    <mat-icon title="files to folders" svgIcon="folder-plus" />
   </button>
   <button type="button" class="hidden! md:block!" [matMenuTriggerFor]="maintenanceMenu" mat-icon-button>
-    <mat-icon title="maintenance">engineering</mat-icon>
+    <mat-icon title="maintenance" svgIcon="wrench" />
   </button>
   <button
     type="button"
@@ -46,8 +46,8 @@
       [class.text-amber-400!]="deviceConnected() && !wifiConnected()"
       [class.text-red-400!]="!deviceConnected() && !wifiConnected()"
       [class.opacity-50]="!deviceConnected() && wifiConnected()"
-      >adb</mat-icon
-    >
+      svgIcon="smartphone"
+    />
     <span
       class="pointer-events-none absolute right-2 bottom-2 h-2 w-2 rounded-full ring-2 ring-black/60"
       [class.bg-emerald-400]="transferEnabled()"
@@ -58,23 +58,23 @@
   </button>
   <mat-menu #maintenanceMenu="matMenu">
     <button type="button" [routerLink]="['maintenance', 'lyrics']" mat-menu-item>
-      <mat-icon>article</mat-icon>
+      <mat-icon svgIcon="captions" />
       <span>Lyrics</span>
     </button>
     <button type="button" [routerLink]="['maintenance', 'folders']" mat-menu-item>
-      <mat-icon>folder()</mat-icon>
+      <mat-icon svgIcon="folder" />
       <span>Folders</span>
     </button>
     <button type="button" [routerLink]="['maintenance', 'extraFiles']" mat-menu-item>
-      <mat-icon>description</mat-icon>
+      <mat-icon svgIcon="file-text" />
       <span>Extra Files</span>
     </button>
     <button type="button" [routerLink]="['maintenance', 'matcher']" mat-menu-item>
-      <mat-icon>link</mat-icon>
+      <mat-icon svgIcon="link" />
       <span>Album Matcher</span>
     </button>
     <button type="button" [routerLink]="['setlist-importer']" mat-menu-item>
-      <mat-icon>queue_music</mat-icon>
+      <mat-icon svgIcon="list-music" />
       <span>Setlist Importer</span>
     </button>
   </mat-menu>

@@ -9,6 +9,7 @@ import { routes } from '@metal-p3/album';
 import { ALBUM_DRAWER_WIDTH, API, BASE_PATH, TAKE } from '@metal-p3/album/domain';
 import { SocketIoConfig, SocketIoModule } from 'ngx-socket-io';
 import { AppComponent } from './app/app.component';
+import { provideIcons } from './app/icons';
 import { environment } from './environments/environment';
 
 const config: SocketIoConfig = { url: environment.wsUrl, options: { transports: ['websocket'] } };
@@ -22,6 +23,7 @@ bootstrapApplication(AppComponent, {
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }), withComponentInputBinding()),
     provideHttpClient(withXhr()),
     provideZonelessChangeDetection(),
+    provideIcons(),
     importProvidersFrom(MatSnackBarModule, SocketIoModule.forRoot(config)),
     { provide: API, useValue: 'http://' + window.location.hostname + ':3333/api/' },
     { provide: BASE_PATH, useValue: environment.baseFolderLocation },

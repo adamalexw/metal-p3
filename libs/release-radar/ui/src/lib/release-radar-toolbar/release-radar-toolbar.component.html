@@ -23,7 +23,7 @@
       [disabled]="loading() || syncing()"
       (click)="removeOwned.emit()"
     >
-      <mat-icon>playlist_remove</mat-icon>
+      <mat-icon svgIcon="list-x" />
     </button>
 
     <button
@@ -33,7 +33,7 @@
       aria-label="Ignored Genres"
       (click)="openIgnoredGenres.emit()"
     >
-      <mat-icon>filter_list_off</mat-icon>
+      <mat-icon svgIcon="funnel-x" />
     </button>
 
     <button
@@ -44,7 +44,7 @@
       [disabled]="syncing()"
       (click)="sync.emit()"
     >
-      <mat-icon>sync</mat-icon>
+      <mat-icon svgIcon="refresh-cw" />
     </button>
 
     <button
@@ -55,7 +55,7 @@
       [disabled]="syncing()"
       (click)="forceSync.emit()"
     >
-      <mat-icon>cloud_sync</mat-icon>
+      <mat-icon svgIcon="cloud-sync" />
     </button>
   </div>
 </app-nav-toolbar>

@@ -1,7 +1,7 @@
 <mat-toolbar class="bg-transparent! text-white">
   <mat-toolbar-row>
     <ng-container>
-      <button type="button" [matMenuTriggerFor]="menu" (click)="onLoadPlaylists()" mat-icon-button><mat-icon title="load">queue_music</mat-icon></button>
+      <button type="button" [matMenuTriggerFor]="menu" (click)="onLoadPlaylists()" mat-icon-button><mat-icon title="load" svgIcon="list-music" /></button>
       <mat-menu #menu="matMenu" yPosition="above">
         @for (playlist of playlists(); track playlist.id) {
           <button type="button" (click)="loadPlaylist.emit(playlist.id)" mat-menu-item>{{ playlist.name }}</button>
@@ -18,10 +18,10 @@
         required
       />
       <button type="button" (click)="updatePlaylist.emit(playlistName() || '')" mat-icon-button>
-        <mat-icon title="save">save</mat-icon>
+        <mat-icon title="save" svgIcon="save" />
       </button>
       <button type="button" [itemName]="'playlist'" (confirmResult)="onDelete($event)" mat-icon-button appConfirmDelete>
-        <mat-icon title="delete">delete</mat-icon>
+        <mat-icon title="delete" svgIcon="trash-2" />
       </button>
     } @else {
       @if (saving()) {
@@ -34,36 +34,36 @@
         />
       }
       @if ((duration() ?? 0) > 0) {
-        <button type="button" [disabled]="saving() && !playlistName()" (click)="onCreate()" mat-icon-button><mat-icon title="create">playlist_add</mat-icon></button>
+        <button type="button" [disabled]="saving() && !playlistName()" (click)="onCreate()" mat-icon-button><mat-icon title="create" svgIcon="list-plus" /></button>
       }
     }
 
     @if ((playlistSize() ?? 0) > 1) {
       <button type="button" (click)="shuffle.emit()" mat-icon-button>
-        <mat-icon>shuffle</mat-icon>
+        <mat-icon svgIcon="shuffle" />
       </button>
 
       <button type="button" (click)="clearPlaylist.emit()" mat-icon-button>
-        <mat-icon title="clear">clear_all</mat-icon>
+        <mat-icon title="clear" svgIcon="brush-cleaning" />
       </button>
 
       <button type="button" [disabled]="transferring() || !transferEnabled()" (click)="transfer.emit()" mat-icon-button>
-        <mat-icon title="transfer">adb</mat-icon>
+        <mat-icon title="transfer" svgIcon="smartphone" />
       </button>
     }
 
     @if ((playlistSize() ?? 0) > 0) {
       <button type="button" class="lg:hidden!" aria-label="Toggle playlist" (click)="togglePlaylist.emit()" mat-icon-button>
-        <mat-icon title="playlist">format_list_bulleted</mat-icon>
+        <mat-icon title="playlist" svgIcon="list" />
       </button>
     }
 
     <div class="ml-auto flex flex-row-reverse items-center">
       <button type="button" (click)="closePlaylist.emit()" mat-icon-button>
-        <mat-icon>close</mat-icon>
+        <mat-icon svgIcon="x" />
       </button>
       <div class="mr-1 ml-1">{{ duration() | time }}</div>
-      <mat-icon>timer</mat-icon>
+      <mat-icon svgIcon="timer" />
     </div>
   </mat-toolbar-row>
 </mat-toolbar>

@@ -43,7 +43,7 @@ export class PlayerShellComponent {
       : `${base} flex h-dvh flex-col overflow-hidden lg:h-auto lg:max-h-[calc(100vh-64px)] lg:translate-y-0`;
   });
   subDivClass = computed(() => (this.playerStore.footerMode() ? '' : 'flex-1 min-h-0 flex-col justify-between lg:flex-none lg:flex-row lg:justify-start'));
-  toggleIcon = computed(() => (this.playerStore.footerMode() ? 'expand_less' : 'expand_more'));
+  toggleIcon = computed(() => (this.playerStore.footerMode() ? 'chevron-up' : 'chevron-down'));
   coverSize = computed(() => (this.playerStore.footerMode() ? 'h-16 w-16' : 'w-[min(100vw,calc(100dvh-300px))] mx-auto lg:mx-0 lg:w-[18.5rem]'));
 
   elapsedTime = signal(0);
